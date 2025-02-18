@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
+import { ShoppingCart, X } from 'lucide-react';
 
 interface Post {
   id: string;
@@ -21,10 +23,18 @@ interface Post {
   type?: 'buying' | 'selling';
 }
 
+interface CartItem extends Post {
+  cartQuantity: number;
+}
+
 function BuyPosts() {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [showCart, setShowCart] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
 
   useEffect(() => {
     fetchPosts();
@@ -63,6 +73,120 @@ function BuyPosts() {
     return 'text-gray-600';
   };
 
+  const addToCart = (post: Post) => {
+    setCart(prevCart => {
+      const existingItem = prevCart.find(item => item.id === post.id);
+      if (existingItem) {
+        return prevCart.map(item =>
+          item.id === post.id
+            ? { ...item, cartQuantity: item.cartQuantity + 1 }
+            : item
+        );
+      }
+      return [...prevCart, { ...post, cartQuantity: 1 }];
+    });
+    setShowCart(true);
+  };
+
+  const removeFromCart = (postId: string) => {
+    setCart(prevCart => prevCart.filter(item => item.id !== postId));
+  };
+
+  const updateCartQuantity = (postId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart(postId);
+      return;
+    }
+    setCart(prevCart =>
+      prevCart.map(item =>
+        item.id === postId
+          ? { ...item, cartQuantity: quantity }
+          : item
+      )
+    );
+  };
+
+  const getCartTotal = () => {
+    return cart.reduce((total, item) => total + (parseFloat(item.price) * item.cartQuantity), 0);
+  };
+
+  const handlePayment = async () => {
+    setPaymentLoading(true);
+    try {
+      const orderResponse = await axios.post('http://localhost:5000/api/payment/create-order', {
+        amount: Math.round(getCartTotal() * 100), // Convert to paise
+        currency: 'INR',
+        receipt: `order_${Date.now()}`,
+        notes: {
+          items: cart.map(item => ({
+            cropName: item.cropName,
+            quantity: item.cartQuantity,
+            price: item.price
+          }))
+        }
+      });
+
+      if (!orderResponse.data || !orderResponse.data.id) {
+        throw new Error('Invalid order response');
+      }
+
+      const options = {
+        key: 'rzp_test_uP4eVapQyHYMae',
+        amount: orderResponse.data.amount,
+        currency: orderResponse.data.currency,
+        name: 'Ann-daata Sahyogya',
+        description: 'Payment for Crop Purchase',
+        order_id: orderResponse.data.id,
+        prefill: {
+          name: user?.name || '',
+          contact: user?.mobileNumber || '',
+          email: user?.email || ''
+        },
+        notes: {
+          items: cart.map(item => `${item.cropName} (${item.cartQuantity} quintals)`)
+        },
+        theme: {
+          color: '#16a34a'
+        },
+        handler: async function (response: any) {
+          try {
+            const verifyResponse = await axios.post('http://localhost:5000/api/payment/verify-payment', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              items: cart.map(item => ({
+                cropName: item.cropName,
+                quantity: item.cartQuantity,
+                price: item.price,
+                farmerId: item.id
+              }))
+            });
+
+            if (verifyResponse.data.success) {
+              alert('Payment successful! Your order has been placed.');
+              setCart([]);
+              setShowCart(false);
+            }
+          } catch (error) {
+            console.error('Payment verification error:', error);
+            alert('Payment verification failed. Please contact support.');
+          }
+        }
+      };
+
+      const razorpay = new (window as any).Razorpay(options);
+      razorpay.on('payment.failed', function (response: any) {
+        alert(`Payment failed: ${response.error.description}`);
+      });
+      razorpay.open();
+    } catch (error) {
+      console.error('Error initiating payment:', error);
+      alert('Error initiating payment. Please try again.');
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -80,76 +204,159 @@ function BuyPosts() {
   }
 
   return (
-    <div className="p-6">
-      {posts.length === 0 ? (
-        <div className="text-center py-8">
-          <p className="text-gray-500">No posts available</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {posts.map(post => (
-            <div
-              key={post.id}
-              className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-300"
-            >
-              <div className="relative h-48">
-                <img
-                  src={post.cropPhoto}
-                  alt={post.cropName}
-                  className="w-full h-full object-cover"
-                />
-                <span
-                  className={`absolute top-2 right-2 px-2 py-1 rounded-full text-xs font-medium ${getStockAvailabilityColor(
-                    post.stockAvailability
-                  )}`}
-                >
-                  {post.stockAvailability}
-                </span>
-              </div>
+    <div className="p-6 relative">
+      {/* Cart Button */}
+      <button
+        onClick={() => setShowCart(!showCart)}
+        className="fixed top-4 right-4 z-50 bg-green-600 text-white p-3 rounded-full shadow-lg hover:bg-green-700 transition-colors"
+      >
+        <ShoppingCart className="h-6 w-6" />
+        {cart.length > 0 && (
+          <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-6 h-6 rounded-full flex items-center justify-center">
+            {cart.length}
+          </span>
+        )}
+      </button>
 
-              <div className="p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-lg font-semibold text-gray-900">{post.cropName}</h3>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900">₹{post.price}/quintal</p>
-                    <p
-                      className={`text-sm ${getPriceChangeColor(post.priceChange)}`}
-                    >
-                      {post.priceChange >= 0 ? '+' : ''}
-                      {post.priceChange.toFixed(2)}% vs market
+      {/* Cart Sidebar */}
+      {showCart && (
+        <div className="fixed inset-y-0 right-0 w-96 bg-white shadow-xl z-40 p-6 overflow-y-auto">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-bold">Shopping Cart</h3>
+            <button
+              onClick={() => setShowCart(false)}
+              className="text-gray-500 hover:text-gray-700"
+            >
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+
+          {cart.length === 0 ? (
+            <p className="text-gray-500 text-center">Your cart is empty</p>
+          ) : (
+            <>
+              <div className="space-y-4 mb-6">
+                {cart.map(item => (
+                  <div key={item.id} className="border-b pb-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <h4 className="font-medium">{item.cropName}</h4>
+                        <p className="text-sm text-gray-500">₹{item.price}/quintal</p>
+                      </div>
+                      <button
+                        onClick={() => removeFromCart(item.id)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => updateCartQuantity(item.id, item.cartQuantity - 1)}
+                        className="px-2 py-1 border rounded"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        value={item.cartQuantity}
+                        onChange={(e) => updateCartQuantity(item.id, parseInt(e.target.value) || 0)}
+                        className="w-20 text-center border rounded px-2 py-1"
+                        min="1"
+                      />
+                      <button
+                        onClick={() => updateCartQuantity(item.id, item.cartQuantity + 1)}
+                        className="px-2 py-1 border rounded"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <p className="text-right mt-2 font-medium">
+                      Total: ₹{(parseFloat(item.price) * item.cartQuantity).toLocaleString()}
                     </p>
                   </div>
-                </div>
-
-                <p className="text-sm text-gray-600 mb-2">{post.description}</p>
-
-                <div className="grid grid-cols-2 gap-2 text-sm text-gray-500 mb-4">
-                  <p>Location: {post.location}</p>
-                  <p>Quantity: {post.quantity} quintals</p>
-                  <p>Experience: {post.farmingExperience}</p>
-                  <p>Certification: {post.certificationType || 'N/A'}</p>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <div className="text-sm text-gray-500">
-                    <p>Farmer: {post.farmerName}</p>
-                    <p>Contact: {post.contactNumber}</p>
-                  </div>
-                  <button
-                    className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                    onClick={() => {
-                      // Handle buy action
-                      console.log('Buy clicked for post:', post.id);
-                    }}
-                  >
-                    Buy Now
-                  </button>
-                </div>
+                ))}
               </div>
-            </div>
-          ))}
+
+              <div className="border-t pt-4">
+                <div className="flex justify-between items-center mb-4">
+                  <span className="font-medium">Total Amount:</span>
+                  <span className="text-xl font-bold">₹{getCartTotal().toLocaleString()}</span>
+                </div>
+                <button
+                  onClick={handlePayment}
+                  disabled={paymentLoading}
+                  className="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition-colors disabled:opacity-50"
+                >
+                  {paymentLoading ? 'Processing...' : 'Proceed to Payment'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
+
+      {/* Posts Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {posts.map(post => (
+          <div
+            key={post.id}
+            className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-300"
+          >
+            <div className="relative h-48">
+              <img
+                src={post.cropPhoto}
+                alt={post.cropName}
+                className="w-full h-full object-cover"
+              />
+              <span
+                className={`absolute top-2 right-2 px-2 py-1 rounded-full text-xs font-medium ${getStockAvailabilityColor(
+                  post.stockAvailability
+                )}`}
+              >
+                {post.stockAvailability}
+              </span>
+            </div>
+
+            <div className="p-4">
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="text-lg font-semibold text-gray-900">{post.cropName}</h3>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-gray-900">₹{post.price}/quintal</p>
+                  <p
+                    className={`text-sm ${getPriceChangeColor(post.priceChange)}`}
+                  >
+                    {post.priceChange >= 0 ? '+' : ''}
+                    {post.priceChange.toFixed(2)}% vs market
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm text-gray-600 mb-2">{post.description}</p>
+
+              <div className="grid grid-cols-2 gap-2 text-sm text-gray-500 mb-4">
+                <p>Location: {post.location}</p>
+                <p>Quantity: {post.quantity} quintals</p>
+                <p>Experience: {post.farmingExperience}</p>
+                <p>Certification: {post.certificationType || 'N/A'}</p>
+              </div>
+
+              <div className="flex justify-between items-center">
+                <div className="text-sm text-gray-500">
+                  <p>Farmer: {post.farmerName}</p>
+                  <p>Contact: {post.contactNumber}</p>
+                </div>
+                <button
+                  onClick={() => addToCart(post)}
+                  className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                >
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
