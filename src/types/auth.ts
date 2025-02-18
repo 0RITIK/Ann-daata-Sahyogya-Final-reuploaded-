@@ -3,18 +3,41 @@ export type UserType = 'BUYER_SELLER' | 'GOVERNMENT';
 export interface User {
   id: string;
   name: string;
-  userType: UserType;
   mobileNumber?: string;
   email?: string;
+  userType: UserType;
   department?: string;
   employeeId?: string;
-  createdAt: string;
-  lastLogin: string;
-  verificationStatus: 'pending' | 'verified';
+  address?: string;
+  village?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
+  profilePicture?: string;
+  bio?: string;
+  preferences?: {
+    notifications: boolean;
+    language: string;
+    currency: string;
+  };
+  bankDetails?: {
+    accountName: string;
+    accountNumber: string;
+    bankName: string;
+    ifscCode: string;
+    upiId: string;
+  };
+  businessName?: string;
+  businessType?: string;
+  gstin?: string;
+  tradeLicense?: string;
+  designation?: string;
+  officeAddress?: string;
+  officialId?: string;
 }
 
 export interface LoginCredentials {
-  identifier: string; // mobile number or email
+  identifier: string;
   password: string;
   userType: UserType;
 }
@@ -37,7 +60,7 @@ export interface SignupGovernment {
 
 export interface AuthResponse {
   success: boolean;
-  error?: string;
   token?: string;
   user?: User;
+  error?: string;
 }

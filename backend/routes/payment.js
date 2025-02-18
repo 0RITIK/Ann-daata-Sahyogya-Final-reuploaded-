@@ -12,32 +12,14 @@ const razorpay = new Razorpay({
 // Create order
 router.post('/create-order', async (req, res) => {
   try {
-    const { amount, currency, cart } = req.body;
-    
-    // Verify stock availability before creating order
-    const marketplacePosts = global.marketplacePosts || [];
-    for (const item of cart) {
-      const post = marketplacePosts.find(p => p.id === item.postId);
-      if (!post) {
-        return res.status(400).json({ error: `Product ${item.cropName} not found` });
-      }
-      
-      const availableQuantity = parseInt(post.quantity);
-      if (availableQuantity < item.quantity) {
-        return res.status(400).json({ 
-          error: `Insufficient stock for ${item.cropName}. Available: ${availableQuantity}, Requested: ${item.quantity}` 
-        });
-      }
-    }
+    const { amount, currency, receipt, notes } = req.body;
     
     const options = {
       amount: Math.round(amount), // amount in paise
-      currency: currency,
-      receipt: 'order_' + Date.now(),
+      currency: currency || 'INR',
+      receipt: receipt,
       payment_capture: 1,
-      notes: {
-        cart: JSON.stringify(cart)
-      }
+      notes: notes
     };
 
     const order = await razorpay.orders.create(options);
@@ -59,7 +41,9 @@ router.post('/verify-payment', async (req, res) => {
       razorpay_payment_id,
       razorpay_order_id,
       razorpay_signature,
-      cart
+      requestId,
+      amount,
+      paymentDetails
     } = req.body;
 
     const sign = razorpay_order_id + "|" + razorpay_payment_id;
@@ -69,30 +53,25 @@ router.post('/verify-payment', async (req, res) => {
       .digest("hex");
 
     if (razorpay_signature === expectedSign) {
-      // Payment is successful, update stock
-      const marketplacePosts = global.marketplacePosts || [];
+      // Get procurement requests array
+      const procurementRequests = global.procurementRequests || [];
       
-      // Update stock for each item in cart
-      for (const item of cart) {
-        const post = marketplacePosts.find(p => p.id === item.postId);
-        if (post) {
-          const currentQuantity = parseInt(post.quantity);
-          post.quantity = (currentQuantity - item.quantity).toString();
-          
-          // Add stock availability status
-          if (currentQuantity - item.quantity > 100) {
-            post.stockAvailability = 'High';
-          } else if (currentQuantity - item.quantity > 50) {
-            post.stockAvailability = 'Medium';
-          } else {
-            post.stockAvailability = 'Low';
-          }
-        }
+      // Find and update the procurement request
+      const request = procurementRequests.find(r => r.id === requestId);
+      if (request) {
+        request.status = 'payment_completed';
+        request.paymentDetails = {
+          ...paymentDetails,
+          transactionId: razorpay_payment_id,
+          amount: amount,
+          paidAt: new Date().toISOString(),
+          status: 'completed'
+        };
       }
 
       res.json({
         success: true,
-        message: "Payment has been verified and stock has been updated",
+        message: "Payment has been verified",
         orderId: razorpay_order_id,
         paymentId: razorpay_payment_id
       });

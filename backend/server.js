@@ -21,6 +21,9 @@ const __dirname = path.dirname(__filename);
 app.use(cors());
 app.use(express.json());
 
+// Register payment routes
+app.use('/api/payment', paymentRoutes);
+
 // Serve static files from the public directory
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
 
@@ -107,7 +110,8 @@ const initialPosts = [
     certificationType: 'Natural Farming',
     availableSlots: ['Morning', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'rice.jpg'
+    cropPhoto: 'rice.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -124,7 +128,8 @@ const initialPosts = [
     certificationType: 'GAP Certified',
     availableSlots: ['Morning', 'Afternoon'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'maize.jpg'
+    cropPhoto: 'maize.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -141,7 +146,8 @@ const initialPosts = [
     certificationType: 'Non-GMO',
     availableSlots: ['Afternoon', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'soybean.jpg'
+    cropPhoto: 'soybean.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -158,7 +164,8 @@ const initialPosts = [
     certificationType: 'BCI Certified',
     availableSlots: ['Morning', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'cotton.jpg'
+    cropPhoto: 'cotton.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -175,7 +182,8 @@ const initialPosts = [
     certificationType: 'Natural Farming',
     availableSlots: ['Morning', 'Afternoon', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'pulses.jpg'
+    cropPhoto: 'pulses.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -192,7 +200,8 @@ const initialPosts = [
     certificationType: 'Standard',
     availableSlots: ['Morning', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'sugarcane.jpg'
+    cropPhoto: 'sugarcane.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -209,7 +218,8 @@ const initialPosts = [
     certificationType: 'Organic',
     availableSlots: ['Morning', 'Afternoon'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'groundnut.jpg'
+    cropPhoto: 'groundnut.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -226,7 +236,8 @@ const initialPosts = [
     certificationType: 'Natural Farming',
     availableSlots: ['Afternoon', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'mustard.jpg'
+    cropPhoto: 'mustard.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -243,7 +254,8 @@ const initialPosts = [
     certificationType: 'GAP Certified',
     availableSlots: ['Morning', 'Afternoon', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'potato.jpg'
+    cropPhoto: 'potato.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -260,7 +272,8 @@ const initialPosts = [
     certificationType: 'Standard',
     availableSlots: ['Morning', 'Evening'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'tomato.jpg'
+    cropPhoto: 'tomato.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -277,7 +290,8 @@ const initialPosts = [
     certificationType: 'Standard',
     availableSlots: ['Morning', 'Afternoon'],
     createdAt: new Date().toISOString(),
-    cropPhoto: 'onion.jpg'
+    cropPhoto: 'onion.jpg',
+    stockAvailability: 'High'
   },
   {
     id: (nextPostId++).toString(),
@@ -1221,63 +1235,321 @@ app.get('/api/schemes', (req, res) => {
   }
 });
 
-app.post('/api/msp-declarations', async (req, res) => {
-  try {
-    const {
-      crop,
-      price,
-      season,
-      year,
-      state
-    } = req.body;
-
-    const declaration = {
-      id: Date.now().toString(),
-      crop,
-      price,
-      season,
-      year,
-      state,
-      status: 'draft',
-      createdAt: new Date().toISOString()
-    };
-
-    mspDeclarations.push(declaration);
-    res.json({ success: true, declaration });
-  } catch (error) {
-    console.error('Error creating MSP declaration:', error);
-    res.status(500).json({ success: false, error: 'Error creating MSP declaration' });
+// Initialize in-memory storage for MSP data
+let mspDeclarations = [
+  {
+    id: '1',
+    crop: 'Wheat',
+    price: 2125,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '2',
+    crop: 'Paddy',
+    price: 2183,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '3',
+    crop: 'Barley',
+    price: 1735,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '4',
+    crop: 'Jowar',
+    price: 2990,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '5',
+    crop: 'Bajra',
+    price: 2350,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '6',
+    crop: 'Maize',
+    price: 2090,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '7',
+    crop: 'Ragi',
+    price: 3846,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '8',
+    crop: 'Arhar (Tur)',
+    price: 7000,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '9',
+    crop: 'Moong',
+    price: 7755,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '10',
+    crop: 'Urad',
+    price: 6950,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '11',
+    crop: 'Groundnut',
+    price: 5850,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '12',
+    crop: 'Sunflower',
+    price: 6400,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '13',
+    crop: 'Soybean',
+    price: 4600,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '14',
+    crop: 'Sesamum',
+    price: 7830,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '15',
+    crop: 'Nigerseed',
+    price: 7287,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '16',
+    crop: 'Cotton (Medium)',
+    price: 6620,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '17',
+    crop: 'Cotton (Long)',
+    price: 7020,
+    season: 'Kharif',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '18',
+    crop: 'Gram',
+    price: 5440,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '19',
+    crop: 'Masur (Lentil)',
+    price: 6425,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '20',
+    crop: 'Mustard',
+    price: 5450,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '21',
+    crop: 'Safflower',
+    price: 5650,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '22',
+    crop: 'Toria',
+    price: 5400,
+    season: 'Rabi',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '23',
+    crop: 'Copra (Milling)',
+    price: 10860,
+    season: 'Annual',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '24',
+    crop: 'Copra (Ball)',
+    price: 11750,
+    season: 'Annual',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '25',
+    crop: 'De-husked Coconut',
+    price: 2900,
+    season: 'Annual',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
+  },
+  {
+    id: '26',
+    crop: 'Jute',
+    price: 4750,
+    season: 'Annual',
+    year: 2024,
+    state: 'All India',
+    status: 'published'
   }
-});
+];
 
+// Get all MSP declarations
 app.get('/api/msp-declarations', (req, res) => {
-  try {
-    res.json(mspDeclarations);
-  } catch (error) {
-    console.error('Error fetching MSP declarations:', error);
-    res.status(500).json({ success: false, error: 'Error fetching MSP declarations' });
-  }
+  res.json(mspDeclarations);
 });
 
-app.post('/api/procurement-requests', async (req, res) => {
+// Create new MSP declaration
+app.post('/api/msp-declarations', (req, res) => {
+  const { crop, price, season, year, state } = req.body;
+  
+  const newDeclaration = {
+    id: Date.now().toString(),
+    crop,
+    price: parseFloat(price),
+    season,
+    year: parseInt(year),
+    state,
+    status: 'draft'
+  };
+  
+  mspDeclarations.push(newDeclaration);
+  res.json({ success: true, declaration: newDeclaration });
+});
+
+// Update MSP declaration
+app.put('/api/msp-declarations/:id', (req, res) => {
+  const { id } = req.params;
+  const { crop, price, season, year, state, status } = req.body;
+  
+  const index = mspDeclarations.findIndex(d => d.id === id);
+  if (index === -1) {
+    return res.status(404).json({ success: false, error: 'Declaration not found' });
+  }
+  
+  mspDeclarations[index] = {
+    ...mspDeclarations[index],
+    crop: crop || mspDeclarations[index].crop,
+    price: price ? parseFloat(price) : mspDeclarations[index].price,
+    season: season || mspDeclarations[index].season,
+    year: year ? parseInt(year) : mspDeclarations[index].year,
+    state: state || mspDeclarations[index].state,
+    status: status || mspDeclarations[index].status
+  };
+  
+  res.json({ success: true, declaration: mspDeclarations[index] });
+});
+
+// Delete MSP declaration
+app.delete('/api/msp-declarations/:id', (req, res) => {
+  const { id } = req.params;
+  mspDeclarations = mspDeclarations.filter(d => d.id !== id);
+  res.json({ success: true });
+});
+
+// Initialize procurement requests array
+const procurementRequests = [];
+
+// Submit procurement request
+app.post('/api/procurement-requests', (req, res) => {
   try {
     const {
-      farmerName,
-      crop,
+      cropName,
       quantity,
+      farmerName,
+      contactNumber,
       location,
-      contactNumber
+      requestDate
     } = req.body;
 
     const request = {
       id: Date.now().toString(),
-      farmerName,
-      crop,
+      cropName,
       quantity,
-      location,
+      farmerName,
       contactNumber,
-      status: 'pending',
-      requestDate: new Date().toISOString()
+      location,
+      requestDate,
+      status: 'pending'
     };
 
     procurementRequests.push(request);
@@ -1288,6 +1560,7 @@ app.post('/api/procurement-requests', async (req, res) => {
   }
 });
 
+// Get procurement requests
 app.get('/api/procurement-requests', (req, res) => {
   try {
     res.json(procurementRequests);
@@ -1297,43 +1570,8 @@ app.get('/api/procurement-requests', (req, res) => {
   }
 });
 
-app.put('/api/schemes/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    const scheme = schemes.find(s => s.id === id);
-    if (!scheme) {
-      return res.status(404).json({ success: false, error: 'Scheme not found' });
-    }
-
-    scheme.status = status;
-    res.json({ success: true, scheme });
-  } catch (error) {
-    console.error('Error updating scheme:', error);
-    res.status(500).json({ success: false, error: 'Error updating scheme' });
-  }
-});
-
-app.put('/api/msp-declarations/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-
-    const declaration = mspDeclarations.find(d => d.id === id);
-    if (!declaration) {
-      return res.status(404).json({ success: false, error: 'MSP declaration not found' });
-    }
-
-    declaration.status = status;
-    res.json({ success: true, declaration });
-  } catch (error) {
-    console.error('Error updating MSP declaration:', error);
-    res.status(500).json({ success: false, error: 'Error updating MSP declaration' });
-  }
-});
-
-app.put('/api/procurement-requests/:id', async (req, res) => {
+// Update procurement request status
+app.put('/api/procurement-requests/:id', (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -1353,8 +1591,6 @@ app.put('/api/procurement-requests/:id', async (req, res) => {
 
 // Initialize in-memory storage for government marketplace
 const schemes = [];
-const mspDeclarations = [];
-const procurementRequests = [];
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
