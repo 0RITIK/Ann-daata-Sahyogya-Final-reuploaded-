@@ -1,0 +1,16 @@
+
+To use this README:
+1. Create a new file called `README.md` in your project's root directory
+2. Copy and paste the content above into it
+3. Save the file
+
+This README provides clear instructions for beginners to:
+- Understand what the project is
+- Set up the necessary tools
+- Run the website locally
+- Know where to find important files
+- Troubleshoot common issues
+
+Would you like me to help you create this file? If so, please let me know if you'd like to switch to edit mode, and I can help you add it directly to your project.{
+  "template": "bolt-vite-react-ts"
+}

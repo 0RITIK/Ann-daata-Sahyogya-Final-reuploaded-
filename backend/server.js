@@ -1,0 +1,1115 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import fs from 'fs';
+import Razorpay from 'razorpay';
+import crypto from 'crypto';
+import { router as paymentRoutes } from './routes/payment.js';
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Get current directory
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Enable CORS and JSON parsing
+app.use(cors());
+app.use(express.json());
+
+// Serve static files from the public directory
+app.use('/images', express.static(path.join(__dirname, '../public/images')));
+
+// In-memory user storage (replace with database in production)
+const users = [];
+
+// In-memory storage for marketplace data (replace with database in production)
+const marketplacePosts = [];
+const transactions = [];
+let nextPostId = 1;
+let nextTransactionId = 1;
+
+// Initialize Razorpay
+const razorpay = new Razorpay({
+  key_id: 'rzp_test_uP4eVapQyHYMae',
+  key_secret: '9maO9NjfNsZ8J0ajyrSut7W3'
+});
+
+// Helper function to generate tracking number
+function generateTrackingNumber() {
+  return 'TRK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 5).toUpperCase();
+}
+
+// Configure multer for file upload
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(__dirname, 'uploads/profiles');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG and JPG are allowed.'));
+    }
+  }
+});
+
+// Add initial marketplace posts
+const initialPosts = [
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Wheat',
+    quantity: '100',
+    price: '2200',
+    marketPrice: '2000',
+    priceChange: 10,
+    description: 'Premium quality organic wheat, pesticide-free cultivation',
+    location: 'Punjab',
+    contactNumber: '9876543210',
+    farmerName: 'Rajinder Singh',
+    farmingExperience: '15 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'wheat.jpg',
+    stockAvailability: 'High'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Rice',
+    quantity: '150',
+    price: '3500',
+    marketPrice: '3200',
+    priceChange: 9.375,
+    description: 'Premium Basmati Rice, traditional farming methods',
+    location: 'Haryana',
+    contactNumber: '9876543211',
+    farmerName: 'Sukhwinder Kaur',
+    farmingExperience: '20 years',
+    certificationType: 'Natural Farming',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'rice.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Maize',
+    quantity: '80',
+    price: '1900',
+    marketPrice: '1800',
+    priceChange: 5.56,
+    description: 'High-yield hybrid maize variety',
+    location: 'Karnataka',
+    contactNumber: '9876543212',
+    farmerName: 'Ramesh Kumar',
+    farmingExperience: '12 years',
+    certificationType: 'GAP Certified',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'maize.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Soybean',
+    quantity: '120',
+    price: '4200',
+    marketPrice: '4000',
+    priceChange: 5,
+    description: 'Non-GMO soybeans, suitable for export',
+    location: 'Madhya Pradesh',
+    contactNumber: '9876543213',
+    farmerName: 'Priya Patel',
+    farmingExperience: '8 years',
+    certificationType: 'Non-GMO',
+    availableSlots: ['Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'soybean.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Cotton',
+    quantity: '200',
+    price: '5800',
+    marketPrice: '5500',
+    priceChange: 5.45,
+    description: 'Long-staple cotton, premium quality',
+    location: 'Gujarat',
+    contactNumber: '9876543214',
+    farmerName: 'Ahmed Khan',
+    farmingExperience: '25 years',
+    certificationType: 'BCI Certified',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'cotton.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Pulses',
+    quantity: '90',
+    price: '9500',
+    marketPrice: '9000',
+    priceChange: 5.56,
+    description: 'Mixed pulses variety pack',
+    location: 'Maharashtra',
+    contactNumber: '9876543215',
+    farmerName: 'Deepak Sharma',
+    farmingExperience: '10 years',
+    certificationType: 'Natural Farming',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'pulses.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Sugarcane',
+    quantity: '300',
+    price: '3100',
+    marketPrice: '3000',
+    priceChange: 3.33,
+    description: 'High sugar content variety',
+    location: 'Uttar Pradesh',
+    contactNumber: '9876543216',
+    farmerName: 'Rakesh Yadav',
+    farmingExperience: '18 years',
+    certificationType: 'Standard',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'sugarcane.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Groundnut',
+    quantity: '70',
+    price: '7200',
+    marketPrice: '7000',
+    priceChange: 2.86,
+    description: 'Premium quality groundnuts',
+    location: 'Andhra Pradesh',
+    contactNumber: '9876543217',
+    farmerName: 'Venkatesh Reddy',
+    farmingExperience: '15 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'groundnut.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Mustard',
+    quantity: '85',
+    price: '4800',
+    marketPrice: '4500',
+    priceChange: 6.67,
+    description: 'High oil content mustard seeds',
+    location: 'Rajasthan',
+    contactNumber: '9876543218',
+    farmerName: 'Mahendra Singh',
+    farmingExperience: '22 years',
+    certificationType: 'Natural Farming',
+    availableSlots: ['Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'mustard.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Potato',
+    quantity: '250',
+    price: '1600',
+    marketPrice: '1500',
+    priceChange: 6.67,
+    description: 'Fresh table potatoes',
+    location: 'West Bengal',
+    contactNumber: '9876543219',
+    farmerName: 'Amit Roy',
+    farmingExperience: '12 years',
+    certificationType: 'GAP Certified',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'potato.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Tomato',
+    quantity: '150',
+    price: '2100',
+    marketPrice: '2000',
+    priceChange: 5,
+    description: 'Fresh hybrid tomatoes',
+    location: 'Karnataka',
+    contactNumber: '9876543220',
+    farmerName: 'Lakshmi Devi',
+    farmingExperience: '8 years',
+    certificationType: 'Standard',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'tomato.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Onion',
+    quantity: '180',
+    price: '2300',
+    marketPrice: '2200',
+    priceChange: 4.55,
+    description: 'Premium red onions',
+    location: 'Maharashtra',
+    contactNumber: '9876543221',
+    farmerName: 'Ganesh Patil',
+    farmingExperience: '16 years',
+    certificationType: 'Standard',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'onion.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Chilli',
+    quantity: '60',
+    price: '8500',
+    marketPrice: '8000',
+    priceChange: 6.25,
+    description: 'Premium quality red chillies',
+    location: 'Andhra Pradesh',
+    contactNumber: '9876543222',
+    farmerName: 'Srikanth Reddy',
+    farmingExperience: '14 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'chilli.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Turmeric',
+    quantity: '45',
+    price: '9800',
+    marketPrice: '9500',
+    priceChange: 3.16,
+    description: 'High-curcumin organic turmeric',
+    location: 'Tamil Nadu',
+    contactNumber: '9876543223',
+    farmerName: 'Murugan K',
+    farmingExperience: '20 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'turmeric.jpg'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Jute',
+    quantity: '250',
+    price: '4300',
+    marketPrice: '4000',
+    priceChange: 7.5,
+    description: 'Premium quality raw jute',
+    location: 'West Bengal',
+    contactNumber: '9876543224',
+    farmerName: 'Subhash Das',
+    farmingExperience: '25 years',
+    certificationType: 'Standard',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'jute.jpg'
+  }
+];
+
+// Add initial posts to marketplacePosts array
+marketplacePosts.push(...initialPosts);
+
+// Update image paths in marketplace posts
+marketplacePosts.forEach(post => {
+  const cropName = post.cropName.toLowerCase().replace(/\s+/g, '');
+  post.cropPhoto = `/images/${cropName}.jpg`;
+  
+  // Initialize stock availability based on quantity
+  const quantity = parseInt(post.quantity);
+  if (quantity > 100) {
+    post.stockAvailability = 'High';
+  } else if (quantity > 50) {
+    post.stockAvailability = 'Medium';
+  } else {
+    post.stockAvailability = 'Low';
+  }
+});
+
+// Add buying posts
+const buyingPosts = [
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Sugarcane',
+    quantity: '500',
+    price: '3100',
+    marketPrice: '3000',
+    priceChange: 3.33,
+    description: 'Looking for high-quality sugarcane for jaggery production',
+    location: 'Maharashtra',
+    contactNumber: '9876543230',
+    farmerName: 'Prakash Patil',
+    farmingExperience: '18 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'sugarcane.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Cotton',
+    quantity: '200',
+    price: '6500',
+    marketPrice: '6200',
+    priceChange: 4.84,
+    description: 'Seeking premium quality cotton for textile manufacturing',
+    location: 'Gujarat',
+    contactNumber: '9876543231',
+    farmerName: 'Amit Patel',
+    farmingExperience: '22 years',
+    certificationType: 'BCI Certified',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'cotton.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Soybean',
+    quantity: '300',
+    price: '4200',
+    marketPrice: '4000',
+    priceChange: 5,
+    description: 'Need organic soybeans for oil production',
+    location: 'Madhya Pradesh',
+    contactNumber: '9876543232',
+    farmerName: 'Vijay Sharma',
+    farmingExperience: '16 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'soybean.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Groundnut',
+    quantity: '150',
+    price: '5800',
+    marketPrice: '5500',
+    priceChange: 5.45,
+    description: 'Seeking high-oil content groundnuts',
+    location: 'Andhra Pradesh',
+    contactNumber: '9876543233',
+    farmerName: 'Ravi Kumar',
+    farmingExperience: '14 years',
+    certificationType: 'GAP Certified',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'groundnut.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Mustard',
+    quantity: '120',
+    price: '5100',
+    marketPrice: '4900',
+    priceChange: 4.08,
+    description: 'Looking for premium quality mustard seeds',
+    location: 'Rajasthan',
+    contactNumber: '9876543234',
+    farmerName: 'Suresh Singh',
+    farmingExperience: '19 years',
+    certificationType: 'Natural Farming',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'mustard.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Chickpea',
+    quantity: '180',
+    price: '4800',
+    marketPrice: '4600',
+    priceChange: 4.35,
+    description: 'Need organic chickpeas for processing',
+    location: 'Uttar Pradesh',
+    contactNumber: '9876543235',
+    farmerName: 'Anil Yadav',
+    farmingExperience: '15 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'chickpea.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Cardamom',
+    quantity: '50',
+    price: '95000',
+    marketPrice: '92000',
+    priceChange: 3.26,
+    description: 'Seeking premium grade cardamom',
+    location: 'Kerala',
+    contactNumber: '9876543236',
+    farmerName: 'Thomas Mathew',
+    farmingExperience: '25 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'cardamom.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Red Chilli',
+    quantity: '100',
+    price: '12500',
+    marketPrice: '12000',
+    priceChange: 4.17,
+    description: 'Looking for premium quality red chillies',
+    location: 'Telangana',
+    contactNumber: '9876543237',
+    farmerName: 'Reddy Prasad',
+    farmingExperience: '20 years',
+    certificationType: 'GAP Certified',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'redchilli.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Coconut',
+    quantity: '1000',
+    price: '3200',
+    marketPrice: '3000',
+    priceChange: 6.67,
+    description: 'Need mature coconuts for oil extraction',
+    location: 'Tamil Nadu',
+    contactNumber: '9876543238',
+    farmerName: 'Senthil Kumar',
+    farmingExperience: '17 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'coconut.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Coffee',
+    quantity: '80',
+    price: '35000',
+    marketPrice: '33000',
+    priceChange: 6.06,
+    description: 'Seeking premium Arabica coffee beans',
+    location: 'Karnataka',
+    contactNumber: '9876543239',
+    farmerName: 'Krishna Gowda',
+    farmingExperience: '23 years',
+    certificationType: 'Rainforest Alliance',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'coffee.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Potato',
+    quantity: '400',
+    price: '2200',
+    marketPrice: '2000',
+    priceChange: 10,
+    description: 'Looking for table variety potatoes',
+    location: 'West Bengal',
+    contactNumber: '9876543240',
+    farmerName: 'Debashis Roy',
+    farmingExperience: '13 years',
+    certificationType: 'GAP Certified',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'potato.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Mango',
+    quantity: '250',
+    price: '8500',
+    marketPrice: '8000',
+    priceChange: 6.25,
+    description: 'Need export quality Alphonso mangoes',
+    location: 'Maharashtra',
+    contactNumber: '9876543241',
+    farmerName: 'Rajesh Deshmukh',
+    farmingExperience: '21 years',
+    certificationType: 'GlobalGAP',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'mango.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Pineapple',
+    quantity: '300',
+    price: '4500',
+    marketPrice: '4200',
+    priceChange: 7.14,
+    description: 'Seeking sweet variety pineapples',
+    location: 'Nagaland',
+    contactNumber: '9876543242',
+    farmerName: 'Imtisunep Ao',
+    farmingExperience: '16 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Afternoon'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'pineapple.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Cashew',
+    quantity: '150',
+    price: '85000',
+    marketPrice: '82000',
+    priceChange: 3.66,
+    description: 'Looking for premium quality raw cashews',
+    location: 'Goa',
+    contactNumber: '9876543243',
+    farmerName: 'Antonio Fernandes',
+    farmingExperience: '24 years',
+    certificationType: 'Organic',
+    availableSlots: ['Morning', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'cashew.jpg',
+    type: 'buying'
+  },
+  {
+    id: (nextPostId++).toString(),
+    cropName: 'Tea',
+    quantity: '100',
+    price: '28000',
+    marketPrice: '26000',
+    priceChange: 7.69,
+    description: 'Need premium quality tea leaves',
+    location: 'Assam',
+    contactNumber: '9876543244',
+    farmerName: 'Pranab Gogoi',
+    farmingExperience: '19 years',
+    certificationType: 'Rainforest Alliance',
+    availableSlots: ['Morning', 'Afternoon', 'Evening'],
+    createdAt: new Date().toISOString(),
+    cropPhoto: 'tea.jpg',
+    type: 'buying'
+  }
+];
+
+// Add buying posts to marketplacePosts array
+marketplacePosts.push(...buyingPosts);
+
+// Update image paths and stock availability in marketplace posts
+marketplacePosts.forEach(post => {
+  const cropName = post.cropName.toLowerCase().replace(/\s+/g, '');
+  post.cropPhoto = `/images/${cropName}.jpg`;
+  
+  // Initialize stock availability based on quantity
+  const quantity = parseInt(post.quantity);
+  if (quantity > 100) {
+    post.stockAvailability = 'High';
+  } else if (quantity > 50) {
+    post.stockAvailability = 'Medium';
+  } else {
+    post.stockAvailability = 'Low';
+  }
+});
+
+// Make marketplacePosts globally accessible for payment routes
+global.marketplacePosts = marketplacePosts;
+
+// Signup endpoint
+app.post('/signup', async (req, res) => {
+  try {
+    console.log('Signup request:', req.body);
+    const { name, password, userType } = req.body;
+    const identifier = userType === 'BUYER_SELLER' ? req.body.mobileNumber : req.body.email;
+
+    // Validate required fields
+    if (!name || !password || !identifier || !userType) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide all required fields'
+      });
+    }
+
+    // Validate user type specific fields
+    if (userType === 'BUYER_SELLER') {
+      if (!/^\d{10}$/.test(identifier)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please enter a valid 10-digit mobile number'
+        });
+      }
+    } else if (userType === 'GOVERNMENT') {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please enter a valid email address'
+        });
+      }
+      if (!req.body.department || !req.body.employeeId) {
+        return res.status(400).json({
+          success: false,
+          error: 'Department and Employee ID are required for government officials'
+        });
+      }
+    }
+
+    // Check if user exists
+    const userExists = users.find(u => 
+      (userType === 'BUYER_SELLER' && u.mobileNumber === identifier) ||
+      (userType === 'GOVERNMENT' && u.email === identifier)
+    );
+
+    if (userExists) {
+      return res.status(400).json({
+        success: false,
+        error: `${userType === 'BUYER_SELLER' ? 'Mobile number' : 'Email'} already registered`
+      });
+    }
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create user
+    const newUser = {
+      id: Date.now().toString(),
+      name,
+      password: hashedPassword,
+      userType,
+      createdAt: new Date().toISOString(),
+      lastLogin: new Date().toISOString(),
+      verificationStatus: 'pending',
+      ...(userType === 'BUYER_SELLER' 
+        ? { mobileNumber: identifier }
+        : { 
+            email: identifier,
+            department: req.body.department,
+            employeeId: req.body.employeeId
+          })
+    };
+
+    users.push(newUser);
+    console.log('New user created:', { ...newUser, password: '[HIDDEN]' });
+
+    // Generate token
+    const token = jwt.sign(
+      { id: newUser.id, userType },
+      'your-secret-key',
+      { expiresIn: '24h' }
+    );
+
+    // Remove password from response
+    const { password: _, ...userWithoutPassword } = newUser;
+
+    res.status(201).json({
+      success: true,
+      token,
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Signup error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Registration failed. Please try again.'
+    });
+  }
+});
+
+// Login endpoint
+app.post('/login', async (req, res) => {
+  try {
+    console.log('Login request:', { ...req.body, password: '[HIDDEN]' });
+    const { identifier, password, userType } = req.body;
+
+    // Validate input
+    if (!identifier || !password || !userType) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide all required fields'
+      });
+    }
+
+    // Find user
+    const user = users.find(u =>
+      (userType === 'BUYER_SELLER' && u.mobileNumber === identifier) ||
+      (userType === 'GOVERNMENT' && u.email === identifier)
+    );
+
+    if (!user) {
+      console.log('User not found:', identifier);
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid credentials'
+      });
+    }
+
+    // Verify password
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      console.log('Invalid password for user:', identifier);
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid credentials'
+      });
+    }
+
+    // Update last login
+    user.lastLogin = new Date().toISOString();
+
+    // Generate token
+    const token = jwt.sign(
+      { id: user.id, userType },
+      'your-secret-key',
+      { expiresIn: '24h' }
+    );
+
+    // Remove password from response
+    const { password: _, ...userWithoutPassword } = user;
+
+    console.log('Login successful:', identifier);
+    res.json({
+      success: true,
+      token,
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Login failed. Please try again.'
+    });
+  }
+});
+
+// Update profile endpoint
+app.put('/profile', upload.single('profilePicture'), async (req, res) => {
+  try {
+    const { userId } = req.body;
+    const user = users.find(u => u.id === userId);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    // Update user profile
+    const updatedUser = {
+      ...user,
+      ...req.body,
+      ...(req.file && { profilePicture: req.file.path })
+    };
+
+    // Update user in storage
+    const userIndex = users.findIndex(u => u.id === userId);
+    users[userIndex] = updatedUser;
+
+    // Remove password from response
+    const { password: _, ...userWithoutPassword } = updatedUser;
+
+    res.json({
+      success: true,
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Profile update error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Profile update failed. Please try again.'
+    });
+  }
+});
+
+// Market price endpoint
+app.get('/market-price', (req, res) => {
+  try {
+    const { commodity, state, market } = req.query;
+    
+    if (!commodity || !state || !market) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required parameters'
+      });
+    }
+
+    // For demo purposes, generate realistic mock data
+    const basePrice = {
+      'Rice': 2500,
+      'Wheat': 2100,
+      'Potato': 1200,
+      'Onion': 1500,
+      'Tomato': 800,
+      'Maize': 1800,
+      'Soyabean': 3800,
+      'Green Gram (Moong)': 7200
+    }[commodity] || 1000;
+
+    // Add some random variation
+    const variation = (Math.random() - 0.5) * 200;
+    const price = Math.max(basePrice + variation, basePrice * 0.8);
+
+    res.json({
+      success: true,
+      error: null,
+      price: Math.round(price * 100) / 100,
+      minPrice: Math.round(price * 0.9 * 100) / 100,
+      maxPrice: Math.round(price * 1.1 * 100) / 100,
+      timestamp: new Date().toISOString(),
+      commodity,
+      state,
+      market,
+      unit: 'INR/Quintal'
+    });
+  } catch (error) {
+    console.error('Market price error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch market price'
+    });
+  }
+});
+
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Test endpoint
+app.get('/test', (req, res) => {
+  res.json({ message: 'Server is running!' });
+});
+
+// Get all posts endpoint
+app.get('/api/get-posts', (req, res) => {
+  try {
+    res.json(marketplacePosts);
+  } catch (error) {
+    console.error('Error fetching posts:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch posts'
+    });
+  }
+});
+
+// Marketplace endpoints
+app.post('/api/create-post', async (req, res) => {
+  try {
+    const {
+      cropName,
+      quantity,
+      price,
+      description,
+      location,
+      contactNumber,
+      farmerName,
+      farmingExperience,
+      certificationType
+    } = req.body;
+
+    const marketPrice = await fetchMarketPrice(cropName, location);
+    const priceChange = ((parseFloat(price) - marketPrice) / marketPrice) * 100;
+
+    const post = {
+      id: (nextPostId++).toString(),
+      cropName,
+      quantity,
+      price,
+      marketPrice: marketPrice.toString(),
+      priceChange,
+      description,
+      location,
+      contactNumber,
+      farmerName,
+      farmingExperience,
+      certificationType,
+      availableSlots: ['Morning', 'Afternoon', 'Evening'],
+      createdAt: new Date().toISOString(),
+      cropPhoto: req.file ? req.file.filename : null
+    };
+
+    marketplacePosts.push(post);
+    res.json({ success: true, post });
+  } catch (error) {
+    console.error('Error creating post:', error);
+    res.status(500).json({ success: false, error: 'Error creating post' });
+  }
+});
+
+app.get('/api/market-prices', async (req, res) => {
+  try {
+    const prices = {
+      'Wheat': 2000,
+      'Rice': 3200,
+      'Maize': 1800,
+      'Soybean': 4000,
+      'Cotton': 5500
+    };
+    res.json(prices);
+  } catch (error) {
+    console.error('Error fetching market prices:', error);
+    res.status(500).json({ success: false, error: 'Error fetching market prices' });
+  }
+});
+
+// Helper function to fetch market price (dummy implementation)
+async function fetchMarketPrice(cropName, location) {
+  const basePrices = {
+    'Wheat': 2000,
+    'Rice': 3200,
+    'Maize': 1800,
+    'Soybean': 4000,
+    'Cotton': 5500
+  };
+  return basePrices[cropName] || 2000;
+}
+
+app.post('/api/create-transaction', async (req, res) => {
+  try {
+    const { items, totalAmount } = req.body;
+    
+    const transaction = {
+      id: (nextTransactionId++).toString(),
+      items: items.map(item => ({
+        ...item,
+        status: 'Processing'
+      })),
+      totalAmount,
+      date: new Date().toISOString(),
+      status: 'Processing',
+      trackingNumber: generateTrackingNumber()
+    };
+
+    // Update post quantities
+    items.forEach(item => {
+      const post = marketplacePosts.find(p => p.id === item.postId);
+      if (post) {
+        post.quantity = (parseInt(post.quantity) - item.quantity).toString();
+      }
+    });
+
+    transactions.push(transaction);
+    res.json({ 
+      success: true, 
+      transaction,
+      trackingNumber: transaction.trackingNumber 
+    });
+  } catch (error) {
+    console.error('Error creating transaction:', error);
+    res.status(500).json({ success: false, error: 'Error creating transaction' });
+  }
+});
+
+app.get('/api/transaction-history', (req, res) => {
+  res.json(transactions);
+});
+
+// Update transaction status endpoint
+app.put('/api/update-transaction-status/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    
+    const transaction = transactions.find(t => t.id === id);
+    if (!transaction) {
+      return res.status(404).json({ success: false, error: 'Transaction not found' });
+    }
+
+    transaction.status = status;
+    transaction.items.forEach(item => {
+      item.status = status;
+    });
+
+    res.json({ success: true, transaction });
+  } catch (error) {
+    console.error('Error updating transaction status:', error);
+    res.status(500).json({ success: false, error: 'Error updating transaction status' });
+  }
+});
+
+// Razorpay payment endpoints
+app.post('/api/create-payment', async (req, res) => {
+  try {
+    const { amount } = req.body;
+    
+    const options = {
+      amount: amount * 100, // Convert to paise
+      currency: 'INR',
+      receipt: 'order_' + Date.now(),
+      payment_capture: 1
+    };
+
+    const order = await razorpay.orders.create(options);
+    res.json({
+      success: true,
+      order,
+      key: razorpay.key_id
+    });
+  } catch (error) {
+    console.error('Error creating payment:', error);
+    res.status(500).json({ success: false, error: 'Error creating payment' });
+  }
+});
+
+app.post('/api/verify-payment', async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    
+    const sign = razorpay_order_id + '|' + razorpay_payment_id;
+    const expectedSign = crypto
+      .createHmac('sha256', razorpay.key_secret)
+      .update(sign)
+      .digest('hex');
+
+    if (razorpay_signature === expectedSign) {
+      res.json({ success: true, message: 'Payment verified successfully' });
+    } else {
+      res.status(400).json({ success: false, error: 'Invalid payment signature' });
+    }
+  } catch (error) {
+    console.error('Error verifying payment:', error);
+    res.status(500).json({ success: false, error: 'Error verifying payment' });
+  }
+});
+
+// Routes
+app.use('/api', paymentRoutes);
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+  console.log('Auth endpoints:');
+  console.log('- Login: http://localhost:5000/login');
+  console.log('- Signup: http://localhost:5000/signup');
+  console.log('- Profile Update: http://localhost:5000/profile');
+});

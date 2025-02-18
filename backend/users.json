@@ -1,0 +1,23 @@
+{
+  "users": [
+    {
+      "id": "1739719678153",
+      "userType": "BUYER_SELLER",
+      "name": "Ritik Mishra",
+      "password": "$2a$10$iGiYcE1PpQUySJlML2ERieNcfkrn1pJAdwVE.oFlTEjLlWWEntGYm",
+      "mobileNumber": "9998083679",
+      "address": ""
+    },
+    {
+      "id": "1739731893694",
+      "userType": "GOVERNMENT",
+      "name": "Nikunj Chavda",
+      "password": "$2a$10$jVzzhQf1au0NxQmqEVLRke5skTAehpG9lux5OoFVmv6oiTWLV68Z6",
+      "profilePicture": "",
+      "bio": "",
+      "email": "secagri88@gujarat.gov.in",
+      "department": "Agriculture Officer",
+      "employeeId": "gov_emp_001"
+    }
+  ]
+}

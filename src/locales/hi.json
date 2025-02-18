@@ -1,0 +1,21 @@
+{
+  "loginTitle": "अपने खाते में साइन इन करें",
+  "signupTitle": "अपना खाता बनाएं",
+  "userType": "उपयोगकर्ता प्रकार",
+  "buyerSeller": "खरीदार/विक्रेता",
+  "government": "सरकारी अधिकारी",
+  "name": "पूरा नाम",
+  "mobileNumber": "मोबाइल नंबर",
+  "email": "ईमेल पता",
+  "department": "विभाग",
+  "employeeId": "कर्मचारी आईडी",
+  "password": "पासवर्ड",
+  "confirmPassword": "पासवर्ड की पुष्टि करें",
+  "identifier": "मोबाइल नंबर / ईमेल",
+  "login": "साइन इन करें",
+  "signup": "साइन अप करें",
+  "loggingIn": "साइन इन हो रहा है...",
+  "signingUp": "खाता बन रहा है...",
+  "noAccount": "खाता नहीं है?",
+  "haveAccount": "पहले से खाता है?"
+}

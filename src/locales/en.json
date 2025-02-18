@@ -1,0 +1,21 @@
+{
+  "loginTitle": "Sign in to your account",
+  "signupTitle": "Create your account",
+  "userType": "User Type",
+  "buyerSeller": "Buyer/Seller",
+  "government": "Government Official",
+  "name": "Full Name",
+  "mobileNumber": "Mobile Number",
+  "email": "Email Address",
+  "department": "Department",
+  "employeeId": "Employee ID",
+  "password": "Password",
+  "confirmPassword": "Confirm Password",
+  "identifier": "Mobile Number / Email",
+  "login": "Sign In",
+  "signup": "Sign Up",
+  "loggingIn": "Signing in...",
+  "signingUp": "Creating account...",
+  "noAccount": "Don't have an account?",
+  "haveAccount": "Already have an account?"
+}
