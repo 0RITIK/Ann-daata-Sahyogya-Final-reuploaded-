@@ -1178,6 +1178,184 @@ app.post('/api/verify-payment', async (req, res) => {
 // Routes
 app.use('/api', paymentRoutes);
 
+// Government Marketplace Endpoints
+app.post('/api/schemes', async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      budget,
+      startDate,
+      endDate,
+      eligibility,
+      department
+    } = req.body;
+
+    const scheme = {
+      id: Date.now().toString(),
+      title,
+      description,
+      budget,
+      startDate,
+      endDate,
+      eligibility,
+      department,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    };
+
+    schemes.push(scheme);
+    res.json({ success: true, scheme });
+  } catch (error) {
+    console.error('Error creating scheme:', error);
+    res.status(500).json({ success: false, error: 'Error creating scheme' });
+  }
+});
+
+app.get('/api/schemes', (req, res) => {
+  try {
+    res.json(schemes);
+  } catch (error) {
+    console.error('Error fetching schemes:', error);
+    res.status(500).json({ success: false, error: 'Error fetching schemes' });
+  }
+});
+
+app.post('/api/msp-declarations', async (req, res) => {
+  try {
+    const {
+      crop,
+      price,
+      season,
+      year,
+      state
+    } = req.body;
+
+    const declaration = {
+      id: Date.now().toString(),
+      crop,
+      price,
+      season,
+      year,
+      state,
+      status: 'draft',
+      createdAt: new Date().toISOString()
+    };
+
+    mspDeclarations.push(declaration);
+    res.json({ success: true, declaration });
+  } catch (error) {
+    console.error('Error creating MSP declaration:', error);
+    res.status(500).json({ success: false, error: 'Error creating MSP declaration' });
+  }
+});
+
+app.get('/api/msp-declarations', (req, res) => {
+  try {
+    res.json(mspDeclarations);
+  } catch (error) {
+    console.error('Error fetching MSP declarations:', error);
+    res.status(500).json({ success: false, error: 'Error fetching MSP declarations' });
+  }
+});
+
+app.post('/api/procurement-requests', async (req, res) => {
+  try {
+    const {
+      farmerName,
+      crop,
+      quantity,
+      location,
+      contactNumber
+    } = req.body;
+
+    const request = {
+      id: Date.now().toString(),
+      farmerName,
+      crop,
+      quantity,
+      location,
+      contactNumber,
+      status: 'pending',
+      requestDate: new Date().toISOString()
+    };
+
+    procurementRequests.push(request);
+    res.json({ success: true, request });
+  } catch (error) {
+    console.error('Error creating procurement request:', error);
+    res.status(500).json({ success: false, error: 'Error creating procurement request' });
+  }
+});
+
+app.get('/api/procurement-requests', (req, res) => {
+  try {
+    res.json(procurementRequests);
+  } catch (error) {
+    console.error('Error fetching procurement requests:', error);
+    res.status(500).json({ success: false, error: 'Error fetching procurement requests' });
+  }
+});
+
+app.put('/api/schemes/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const scheme = schemes.find(s => s.id === id);
+    if (!scheme) {
+      return res.status(404).json({ success: false, error: 'Scheme not found' });
+    }
+
+    scheme.status = status;
+    res.json({ success: true, scheme });
+  } catch (error) {
+    console.error('Error updating scheme:', error);
+    res.status(500).json({ success: false, error: 'Error updating scheme' });
+  }
+});
+
+app.put('/api/msp-declarations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const declaration = mspDeclarations.find(d => d.id === id);
+    if (!declaration) {
+      return res.status(404).json({ success: false, error: 'MSP declaration not found' });
+    }
+
+    declaration.status = status;
+    res.json({ success: true, declaration });
+  } catch (error) {
+    console.error('Error updating MSP declaration:', error);
+    res.status(500).json({ success: false, error: 'Error updating MSP declaration' });
+  }
+});
+
+app.put('/api/procurement-requests/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    const request = procurementRequests.find(r => r.id === id);
+    if (!request) {
+      return res.status(404).json({ success: false, error: 'Procurement request not found' });
+    }
+
+    request.status = status;
+    res.json({ success: true, request });
+  } catch (error) {
+    console.error('Error updating procurement request:', error);
+    res.status(500).json({ success: false, error: 'Error updating procurement request' });
+  }
+});
+
+// Initialize in-memory storage for government marketplace
+const schemes = [];
+const mspDeclarations = [];
+const procurementRequests = [];
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log('Auth endpoints:');

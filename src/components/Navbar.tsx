@@ -88,12 +88,19 @@ const Navbar = () => {
             
             {/* Conditional rendering for Marketplace */}
             {isAuthenticated ? (
-              <Link to="/marketplace" className="flex items-center space-x-1 hover:text-green-200">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
-                <span>Marketplace</span>
-              </Link>
+              user?.userType === 'GOVERNMENT' ? (
+                <Link to="/government-marketplace" className="flex items-center space-x-1 hover:text-green-200">
+                  <Building2 className="w-5 h-5" />
+                  <span>Government Marketplace</span>
+                </Link>
+              ) : (
+                <Link to="/marketplace" className="flex items-center space-x-1 hover:text-green-200">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                  </svg>
+                  <span>Marketplace</span>
+                </Link>
+              )
             ) : (
               <Link to="/login" className="flex items-center space-x-1 hover:text-green-200">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

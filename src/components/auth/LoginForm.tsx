@@ -28,7 +28,7 @@ function LoginForm() {
       });
 
       if (result.success) {
-        navigate('/');
+        navigate(userType === 'GOVERNMENT' ? '/government-marketplace' : '/marketplace');
       } else {
         setError(result.error || 'Login failed');
       }
