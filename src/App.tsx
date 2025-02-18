@@ -12,6 +12,7 @@ import LoginForm from './components/auth/LoginForm';
 import SignupForm from './components/auth/SignupForm';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import Profile from './components/Profile';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -33,6 +34,14 @@ function App() {
                 <Route path="/price-predictions" element={<PricePredictions />} />
                 <Route path="/subsidy-schemes" element={<SubsidySchemes />} />
                 <Route path="/delivery-tracking" element={<DeliveryTracking />} />
+                <Route 
+                  path="/profile" 
+                  element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } 
+                />
                 <Route 
                   path="/marketplace" 
                   element={

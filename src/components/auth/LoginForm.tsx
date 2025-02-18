@@ -21,7 +21,12 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const result = await login({ identifier, password, userType });
+      const result = await login({
+        identifier,
+        password,
+        userType
+      });
+
       if (result.success) {
         navigate('/');
       } else {

@@ -151,6 +151,14 @@ const Navbar = () => {
                       role="menu" 
                       aria-orientation="vertical"
                     >
+                      <Link
+                        to="/profile"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 transition-colors duration-150"
+                        role="menuitem"
+                      >
+                        Profile
+                      </Link>
                       <button
                         onClick={() => {
                           setShowUserMenu(false);

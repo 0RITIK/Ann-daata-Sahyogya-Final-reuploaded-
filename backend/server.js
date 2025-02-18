@@ -47,7 +47,7 @@ function generateTrackingNumber() {
 // Configure multer for file upload
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, 'uploads/profiles');
+    const uploadDir = path.join(__dirname, '../public/uploads/profiles');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
@@ -55,7 +55,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    cb(null, 'profile-' + uniqueSuffix + path.extname(file.originalname));
   }
 });
 
@@ -630,8 +630,8 @@ marketplacePosts.push(...buyingPosts);
 
 // Update image paths and stock availability in marketplace posts
 marketplacePosts.forEach(post => {
-  const cropName = post.cropName.toLowerCase().replace(/\s+/g, '');
-  post.cropPhoto = `/images/${cropName}.jpg`;
+    const cropName = post.cropName.toLowerCase().replace(/\s+/g, '');
+    post.cropPhoto = `/images/${cropName}.jpg`;
   
   // Initialize stock availability based on quantity
   const quantity = parseInt(post.quantity);
@@ -711,12 +711,39 @@ app.post('/signup', async (req, res) => {
       createdAt: new Date().toISOString(),
       lastLogin: new Date().toISOString(),
       verificationStatus: 'pending',
+      profilePicture: null,
+      address: '',
+      city: '',
+      state: '',
+      pincode: '',
+      bio: '',
+      preferences: {
+        notifications: true,
+        language: 'en',
+        currency: 'INR'
+      },
       ...(userType === 'BUYER_SELLER' 
-        ? { mobileNumber: identifier }
+        ? { 
+            mobileNumber: identifier,
+            businessName: '',
+            businessType: '',
+            gstin: '',
+            tradeLicense: '',
+            bankDetails: {
+              accountName: '',
+              accountNumber: '',
+              bankName: '',
+              ifscCode: '',
+              upiId: ''
+            }
+          }
         : { 
             email: identifier,
             department: req.body.department,
-            employeeId: req.body.employeeId
+            employeeId: req.body.employeeId,
+            designation: '',
+            officeAddress: '',
+            officialId: ''
           })
     };
 
@@ -826,11 +853,26 @@ app.put('/profile', upload.single('profilePicture'), async (req, res) => {
       });
     }
 
+    // Remove old profile picture if exists and new one is uploaded
+    if (user.profilePicture && req.file) {
+      const oldPicturePath = path.join(__dirname, '../public', user.profilePicture);
+      if (fs.existsSync(oldPicturePath)) {
+        fs.unlinkSync(oldPicturePath);
+      }
+    }
+
     // Update user profile
     const updatedUser = {
       ...user,
       ...req.body,
-      ...(req.file && { profilePicture: req.file.path })
+      ...(req.file && { profilePicture: `/uploads/profiles/${req.file.filename}` }),
+      preferences: {
+        ...user.preferences,
+        ...(req.body.preferences ? JSON.parse(req.body.preferences) : {})
+      },
+      ...(user.userType === 'BUYER_SELLER' && req.body.bankDetails
+        ? { bankDetails: JSON.parse(req.body.bankDetails) }
+        : {})
     };
 
     // Update user in storage
@@ -849,6 +891,35 @@ app.put('/profile', upload.single('profilePicture'), async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Profile update failed. Please try again.'
+    });
+  }
+});
+
+// Get user profile endpoint
+app.get('/profile/:userId', (req, res) => {
+  try {
+    const { userId } = req.params;
+    const user = users.find(u => u.id === userId);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    // Remove sensitive information from response
+    const { password: _, ...userWithoutPassword } = user;
+
+    res.json({
+      success: true,
+      user: userWithoutPassword
+    });
+  } catch (error) {
+    console.error('Profile fetch error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch profile'
     });
   }
 });
@@ -904,6 +975,7 @@ app.get('/market-price', (req, res) => {
 
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads/profiles', express.static(path.join(__dirname, '../public/uploads/profiles')));
 
 // Test endpoint
 app.get('/test', (req, res) => {

@@ -2,129 +2,107 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
 import { User, LoginCredentials, SignupBuyerSeller, SignupGovernment, AuthResponse } from '../types/auth';
 
+interface BankDetails {
+  accountName: string;
+  accountNumber: string;
+  bankName: string;
+  ifscCode: string;
+  upiId: string;
+}
+
+interface Preferences {
+  notifications: boolean;
+  language: string;
+  currency: string;
+}
+
 interface AuthContextType {
-  user: User | null;
   isAuthenticated: boolean;
-  loading: boolean;
-  login: (credentials: LoginCredentials) => Promise<{ success: boolean; error?: string }>;
-  signup: (data: SignupBuyerSeller | SignupGovernment) => Promise<{ success: boolean; error?: string }>;
+  user: User | null;
+  login: (credentials: LoginCredentials) => Promise<AuthResponse>;
+  signup: (data: SignupBuyerSeller | SignupGovernment) => Promise<AuthResponse>;
   logout: () => void;
-  updateProfile: (formData: FormData) => Promise<{ success: boolean; error?: string }>;
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    const storedToken = localStorage.getItem('token');
+    // Check for saved auth state on component mount
+    const token = localStorage.getItem('token');
+    const savedUser = localStorage.getItem('user');
     
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
+    if (token && savedUser) {
+      const parsedUser = JSON.parse(savedUser);
       setIsAuthenticated(true);
+      setUser(parsedUser);
     }
   }, []);
 
-  const login = async (credentials: LoginCredentials) => {
+  const login = async (credentials: LoginCredentials): Promise<AuthResponse> => {
     try {
-      setLoading(true);
-      const response = await axios.post<AuthResponse>(
-        'http://localhost:5000/login',
-        credentials
-      );
-
-      if (response.data.success) {
-        setUser(response.data.user);
-        setIsAuthenticated(true);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+      const response = await axios.post<AuthResponse>('http://localhost:5000/login', credentials);
+      
+      if (response.data.success && response.data.token && response.data.user) {
         localStorage.setItem('token', response.data.token);
-        return { success: true };
-      } else {
-        return { success: false, error: response.data.error || 'Login failed' };
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        setIsAuthenticated(true);
+        setUser(response.data.user);
       }
-    } catch (error: any) {
-      console.error('Login error:', error);
-      return { 
-        success: false, 
-        error: error.response?.data?.error || 'Login failed. Please try again.' 
+      
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return error.response.data as AuthResponse;
+      }
+      return {
+        success: false,
+        error: 'An unexpected error occurred'
       };
-    } finally {
-      setLoading(false);
     }
   };
 
-  const signup = async (data: SignupBuyerSeller | SignupGovernment) => {
+  const signup = async (data: SignupBuyerSeller | SignupGovernment): Promise<AuthResponse> => {
     try {
-      setLoading(true);
-      const response = await axios.post<AuthResponse>(
-        'http://localhost:5000/signup',
-        data
-      );
-
-      if (response.data.success) {
-        setUser(response.data.user);
-        setIsAuthenticated(true);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+      const response = await axios.post<AuthResponse>('http://localhost:5000/signup', data);
+      
+      if (response.data.success && response.data.token && response.data.user) {
         localStorage.setItem('token', response.data.token);
-        return { success: true };
-      } else {
-        return { success: false, error: response.data.error || 'Signup failed' };
-      }
-    } catch (error: any) {
-      console.error('Signup error:', error);
-      return { 
-        success: false, 
-        error: error.response?.data?.error || 'Signup failed. Please try again.' 
-      };
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateProfile = async (formData: FormData) => {
-    try {
-      setLoading(true);
-      const response = await axios.put<AuthResponse>(
-        'http://localhost:5000/profile',
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        }
-      );
-
-      if (response.data.success) {
-        setUser(response.data.user);
         localStorage.setItem('user', JSON.stringify(response.data.user));
-        return { success: true };
-      } else {
-        return { success: false, error: response.data.error || 'Profile update failed' };
+        setIsAuthenticated(true);
+        setUser(response.data.user);
       }
-    } catch (error: any) {
-      console.error('Profile update error:', error);
-      return { 
-        success: false, 
-        error: error.response?.data?.error || 'Profile update failed. Please try again.' 
+      
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return error.response.data as AuthResponse;
+      }
+      return {
+        success: false,
+        error: 'An unexpected error occurred'
       };
-    } finally {
-      setLoading(false);
     }
   };
 
   const logout = () => {
-    setUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setIsAuthenticated(false);
+    setUser(null);
+  };
+
+  const updateUser = (updatedUser: User) => {
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    setUser(updatedUser);
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, loading, login, signup, logout, updateProfile }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, signup, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

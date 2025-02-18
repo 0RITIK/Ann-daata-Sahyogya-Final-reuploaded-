@@ -72,6 +72,7 @@ function SignupForm() {
           };
 
       const result = await signup(signupData);
+      
       if (result.success) {
         navigate('/');
       } else {
