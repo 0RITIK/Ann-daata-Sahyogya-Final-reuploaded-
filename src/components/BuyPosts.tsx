@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { ShoppingCart, X } from 'lucide-react';
+import { ShoppingCart, X, Plus } from 'lucide-react';
+import CreateBuyPost from './CreateBuyPost';
 
 interface Post {
   id: string;
@@ -21,6 +22,7 @@ interface Post {
   cropPhoto: string;
   stockAvailability: 'High' | 'Medium' | 'Low';
   type?: 'buying' | 'selling';
+  buyerName?: string;
 }
 
 interface CartItem extends Post {
@@ -35,6 +37,7 @@ function BuyPosts() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [showCreatePost, setShowCreatePost] = useState(false);
 
   useEffect(() => {
     fetchPosts();
@@ -43,15 +46,18 @@ function BuyPosts() {
   const fetchPosts = async () => {
     try {
       const response = await axios.get('http://localhost:5000/api/get-posts');
-      // Filter only selling posts
-      const sellingPosts = response.data.filter((post: Post) => !post.type || post.type === 'selling');
-      setPosts(sellingPosts);
+      // Filter both selling and buying posts
+      setPosts(response.data);
     } catch (error) {
       console.error('Error fetching posts:', error);
       setError('Failed to fetch posts');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePostCreated = () => {
+    fetchPosts();
   };
 
   const getStockAvailabilityColor = (availability: string) => {
@@ -205,10 +211,19 @@ function BuyPosts() {
 
   return (
     <div className="p-6 relative">
+      {/* Create Post Button */}
+      <button
+        onClick={() => setShowCreatePost(true)}
+        className="fixed top-32 left-4 z-50 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
+      >
+        <Plus className="h-5 w-5" />
+        <span>Create Your Post</span>
+      </button>
+
       {/* Cart Button */}
       <button
         onClick={() => setShowCart(!showCart)}
-        className="fixed top-4 right-4 z-50 bg-green-600 text-white p-3 rounded-full shadow-lg hover:bg-green-700 transition-colors"
+        className="fixed top-32 right-4 z-50 bg-green-600 text-white p-3 rounded-full shadow-lg hover:bg-green-700 transition-colors"
       >
         <ShoppingCart className="h-6 w-6" />
         {cart.length > 0 && (
@@ -217,6 +232,20 @@ function BuyPosts() {
           </span>
         )}
       </button>
+
+      {/* Create Post Modal */}
+      {showCreatePost && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-40 overflow-y-auto">
+          <div className="min-h-screen flex items-center justify-center p-4">
+            <div className="relative bg-white rounded-lg w-full max-w-4xl">
+              <CreateBuyPost 
+                onPostCreated={handlePostCreated}
+                onClose={() => setShowCreatePost(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Cart Sidebar */}
       {showCart && (
@@ -304,18 +333,29 @@ function BuyPosts() {
             className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-300"
           >
             <div className="relative h-48">
-              <img
-                src={post.cropPhoto}
-                alt={post.cropName}
-                className="w-full h-full object-cover"
-              />
-              <span
-                className={`absolute top-2 right-2 px-2 py-1 rounded-full text-xs font-medium ${getStockAvailabilityColor(
-                  post.stockAvailability
-                )}`}
-              >
-                {post.stockAvailability}
-              </span>
+              {post.cropPhoto && (
+                <img
+                  src={post.cropPhoto}
+                  alt={post.cropName}
+                  className="w-full h-full object-cover"
+                />
+              )}
+              <div className="absolute top-2 right-2 flex space-x-2">
+                <span
+                  className={`px-2 py-1 rounded-full text-xs font-medium ${getStockAvailabilityColor(
+                    post.stockAvailability
+                  )}`}
+                >
+                  {post.stockAvailability}
+                </span>
+                {post.type && (
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    post.type === 'buying' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'
+                  }`}>
+                    {post.type === 'buying' ? 'Buying' : 'Selling'}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="p-4">
@@ -323,12 +363,12 @@ function BuyPosts() {
                 <h3 className="text-lg font-semibold text-gray-900">{post.cropName}</h3>
                 <div className="text-right">
                   <p className="text-lg font-bold text-gray-900">₹{post.price}/quintal</p>
-                  <p
-                    className={`text-sm ${getPriceChangeColor(post.priceChange)}`}
-                  >
-                    {post.priceChange >= 0 ? '+' : ''}
-                    {post.priceChange.toFixed(2)}% vs market
-                  </p>
+                  {post.priceChange && (
+                    <p className={`text-sm ${getPriceChangeColor(post.priceChange)}`}>
+                      {post.priceChange >= 0 ? '+' : ''}
+                      {post.priceChange.toFixed(2)}% vs market
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -337,13 +377,17 @@ function BuyPosts() {
               <div className="grid grid-cols-2 gap-2 text-sm text-gray-500 mb-4">
                 <p>Location: {post.location}</p>
                 <p>Quantity: {post.quantity} quintals</p>
-                <p>Experience: {post.farmingExperience}</p>
-                <p>Certification: {post.certificationType || 'N/A'}</p>
+                {post.type === 'selling' && (
+                  <>
+                    <p>Experience: {post.farmingExperience}</p>
+                    <p>Certification: {post.certificationType || 'N/A'}</p>
+                  </>
+                )}
               </div>
 
               <div className="flex justify-between items-center">
                 <div className="text-sm text-gray-500">
-                  <p>Farmer: {post.farmerName}</p>
+                  <p>{post.type === 'buying' ? 'Buyer' : 'Farmer'}: {post.type === 'buying' ? post.buyerName : post.farmerName}</p>
                   <p>Contact: {post.contactNumber}</p>
                 </div>
                 <button
