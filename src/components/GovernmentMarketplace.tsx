@@ -146,8 +146,10 @@ function GovernmentMarketplace() {
       const amountInRupees = mspDeclaration.price * request.quantity;
       const amountInPaise = Math.round(amountInRupees * 100); // Convert to paise
 
+      console.log('Creating order with amount:', amountInPaise); // Debug log
+
       // Create order
-      const orderResponse = await axios.post('http://localhost:5000/api/payment/create-order', {
+      const orderResponse = await axios.post('/api/payment/create-order', {
         amount: amountInPaise,
         currency: 'INR',
         receipt: `proc_${request.id}`,
@@ -169,10 +171,10 @@ function GovernmentMarketplace() {
       // Initialize Razorpay options
       const options = {
         key: 'rzp_test_uP4eVapQyHYMae',
-        amount: orderResponse.data.amount,
-        currency: orderResponse.data.currency,
+        amount: amountInPaise,
+        currency: 'INR',
         name: 'Ann-daata Sahyogya',
-        description: `Payment for ${request.quantity} quintals of ${request.cropName}`,
+        description: `MSP Payment for ${request.quantity} quintals of ${request.cropName}`,
         order_id: orderResponse.data.id,
         prefill: {
           name: request.farmerName,
@@ -190,7 +192,7 @@ function GovernmentMarketplace() {
         handler: async function (response: any) {
           try {
             // Verify payment
-            const verifyResponse = await axios.post('http://localhost:5000/api/payment/verify-payment', {
+            const verifyResponse = await axios.post('/api/payment/verify-payment', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
@@ -215,12 +217,6 @@ function GovernmentMarketplace() {
           } catch (error: any) {
             console.error('Payment verification error:', error);
             alert('Payment verification failed: ' + (error.response?.data?.message || error.message));
-          }
-        },
-        modal: {
-          ondismiss: function() {
-            console.log('Payment modal closed');
-            alert('Payment cancelled. You can try again later.');
           }
         }
       };

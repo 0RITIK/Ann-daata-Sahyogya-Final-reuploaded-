@@ -31,30 +31,45 @@ interface CartItem extends Post {
 
 function BuyPosts() {
   const { user } = useAuth();
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [showCreatePost, setShowCreatePost] = useState(false);
-
-  useEffect(() => {
-    fetchPosts();
-  }, []);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const fetchPosts = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/get-posts');
-      // Filter both selling and buying posts
-      setPosts(response.data);
+      setLoading(true);
+      const response = await fetch('http://localhost:5000/api/get-posts');
+      const data = await response.json();
+      console.log('Raw posts data:', data);
+      
+      const buyingPosts = data
+        .filter((post: any) => post.type === 'buying')
+        .map((post: any) => ({
+          ...post,
+          cropPhoto: post.cropPhoto ? 
+            post.cropPhoto.startsWith('http') ? 
+              post.cropPhoto : 
+              `http://localhost:5000${post.cropPhoto}` : null
+        }));
+      
+      console.log('Formatted buying posts:', buyingPosts);
+      setPosts(buyingPosts);
+      setLoading(false);
     } catch (error) {
       console.error('Error fetching posts:', error);
       setError('Failed to fetch posts');
-    } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchPosts();
+  }, [refreshTrigger]);
 
   const handlePostCreated = () => {
     fetchPosts();
@@ -326,19 +341,23 @@ function BuyPosts() {
       )}
 
       {/* Posts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-16">
         {posts.map(post => (
           <div
             key={post.id}
             className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow duration-300"
           >
             <div className="relative h-48">
-              {post.cropPhoto && (
+              {post.cropPhoto ? (
                 <img
                   src={post.cropPhoto}
                   alt={post.cropName}
                   className="w-full h-full object-cover"
                 />
+              ) : (
+                <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                  <span className="text-gray-400">No image available</span>
+                </div>
               )}
               <div className="absolute top-2 right-2 flex space-x-2">
                 <span

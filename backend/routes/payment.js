@@ -14,6 +14,12 @@ router.post('/create-order', async (req, res) => {
   try {
     const { amount, currency, receipt, notes } = req.body;
     
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ error: 'Invalid amount' });
+    }
+
+    console.log('Creating order with details:', { amount, currency, receipt }); // Debug log
+    
     const options = {
       amount: Math.round(amount), // amount in paise
       currency: currency || 'INR',
@@ -23,6 +29,8 @@ router.post('/create-order', async (req, res) => {
     };
 
     const order = await razorpay.orders.create(options);
+    console.log('Order created successfully:', order); // Debug log
+
     res.json({
       id: order.id,
       amount: order.amount,
@@ -30,7 +38,10 @@ router.post('/create-order', async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating order:', error);
-    res.status(500).json({ error: 'Could not create order' });
+    res.status(500).json({ 
+      error: 'Could not create order',
+      details: error.message 
+    });
   }
 });
 

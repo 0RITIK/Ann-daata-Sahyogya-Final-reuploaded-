@@ -26,6 +26,7 @@ app.use('/api/payment', paymentRoutes);
 
 // Serve static files from the public directory
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
+app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 
 // In-memory user storage (replace with database in production)
 const users = [];
@@ -42,36 +43,38 @@ const razorpay = new Razorpay({
   key_secret: '9maO9NjfNsZ8J0ajyrSut7W3'
 });
 
+// Create uploads directory if it doesn't exist
+const uploadsDir = path.join(__dirname, '../public/uploads/crops');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 // Helper function to generate tracking number
 function generateTrackingNumber() {
   return 'TRK' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2, 5).toUpperCase();
 }
 
-// Configure multer for file upload
+// Configure multer for handling file uploads
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '../public/uploads/profiles');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
+  destination: function (req, file, cb) {
+    cb(null, uploadsDir)
   },
-  filename: (req, file, cb) => {
+  filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'profile-' + uniqueSuffix + path.extname(file.originalname));
+    cb(null, 'crop-' + uniqueSuffix + path.extname(file.originalname))
   }
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type. Only JPEG, PNG and JPG are allowed.'));
+const upload = multer({ 
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  },
+  fileFilter: function (req, file, cb) {
+    if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
+      return cb(new Error('Only image files are allowed!'), false);
     }
+    cb(null, true);
   }
 });
 
@@ -1010,7 +1013,7 @@ app.get('/api/get-posts', (req, res) => {
 });
 
 // Marketplace endpoints
-app.post('/api/create-post', async (req, res) => {
+app.post('/api/create-post', upload.single('cropPhoto'), async (req, res) => {
   try {
     const {
       cropName,
@@ -1019,6 +1022,10 @@ app.post('/api/create-post', async (req, res) => {
       description,
       location,
       contactNumber,
+      type,
+      stockAvailability,
+      buyerName,
+      requirements,
       farmerName,
       farmingExperience,
       certificationType
@@ -1028,7 +1035,7 @@ app.post('/api/create-post', async (req, res) => {
     const priceChange = ((parseFloat(price) - marketPrice) / marketPrice) * 100;
 
     const post = {
-      id: (nextPostId++).toString(),
+      id: `post_${Date.now()}`,
       cropName,
       quantity,
       price,
@@ -1037,19 +1044,27 @@ app.post('/api/create-post', async (req, res) => {
       description,
       location,
       contactNumber,
-      farmerName,
-      farmingExperience,
-      certificationType,
+      type: type || 'selling',
+      stockAvailability: stockAvailability || 'High',
+      buyerName: type === 'buying' ? buyerName : undefined,
+      requirements,
+      farmerName: type === 'selling' ? farmerName : buyerName,
+      farmingExperience: type === 'selling' ? farmingExperience : 'N/A',
+      certificationType: type === 'selling' ? certificationType : 'N/A',
       availableSlots: ['Morning', 'Afternoon', 'Evening'],
       createdAt: new Date().toISOString(),
-      cropPhoto: req.file ? req.file.filename : null
+      cropPhoto: req.file ? `/uploads/crops/${req.file.filename}` : null
     };
 
+    console.log('Created post with image:', post.cropPhoto);
     marketplacePosts.push(post);
     res.json({ success: true, post });
   } catch (error) {
     console.error('Error creating post:', error);
-    res.status(500).json({ success: false, error: 'Error creating post' });
+    res.status(500).json({ 
+      success: false, 
+      error: error.message || 'Failed to create post' 
+    });
   }
 });
 
