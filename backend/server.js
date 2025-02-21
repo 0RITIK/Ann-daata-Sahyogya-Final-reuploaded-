@@ -9,6 +9,8 @@ import fs from 'fs';
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
 import { router as paymentRoutes } from './routes/payment.js';
+import axios from 'axios';
+import { parse } from 'csv-parse';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -65,7 +67,7 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ 
+const upload = multer({
   storage: storage,
   limits: {
     fileSize: 5 * 1024 * 1024 // 5MB limit
@@ -74,7 +76,7 @@ const upload = multer({
     if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
       return cb(new Error('Only image files are allowed!'), false);
     }
-    cb(null, true);
+      cb(null, true);
   }
 });
 
@@ -1032,7 +1034,8 @@ app.post('/api/create-post', upload.single('cropPhoto'), async (req, res) => {
     } = req.body;
 
     const marketPrice = await fetchMarketPrice(cropName, location);
-    const priceChange = ((parseFloat(price) - marketPrice) / marketPrice) * 100;
+    const price_diff = parseFloat(price) - marketPrice;
+    const priceChange = (price_diff / marketPrice) * 100;
 
     const post = {
       id: `post_${Date.now()}`,
@@ -1606,6 +1609,348 @@ app.put('/api/procurement-requests/:id', (req, res) => {
 
 // Initialize in-memory storage for government marketplace
 const schemes = [];
+
+// MSP Graph Data endpoint
+app.get('/api/msp-graph-data', async (req, res) => {
+  try {
+    const { crop } = req.query;
+    
+    // Read the JSON file for Kharif crops
+    const rawData = fs.readFileSync(path.join(__dirname, '../msp graph/datafile (3).json'), 'utf8');
+    const jsonData = JSON.parse(rawData);
+    
+    // Extract data from the Worksheet array
+    const data = jsonData.Worksheet.slice(1); // Skip the header row
+    
+    // Get unique crops for dropdown
+    const crops = [...new Set(data.map(item => ({
+      value: item.Column2,
+      label: item.Column2
+    })))];
+
+    // Filter data by crop if specified
+    let filteredData = data;
+    if (crop) {
+      filteredData = data.filter(item => item.Column2 === crop);
+    }
+
+    // Transform data for the chart
+    const chartData = filteredData.map(item => [
+      {
+        year: '2021-22',
+        cost: parseFloat(item['2021-22']) || 0,
+        msp: parseFloat(item.Column4) || 0,
+        difference: parseFloat(item.Column5) || 0
+      },
+      {
+        year: '2022-23',
+        cost: parseFloat(item['2022-23']) || 0,
+        msp: parseFloat(item.Column7) || 0,
+        difference: parseFloat(item.Column8) || 0
+      },
+      {
+        year: '2023-24',
+        cost: parseFloat(item['2023-24']) || 0,
+        msp: parseFloat(item.Column10) || 0,
+        difference: parseFloat(item.Column11) || 0
+      },
+      {
+        year: '2024-25',
+        cost: parseFloat(item['2024-25']) || 0,
+        msp: parseFloat(item.Column13) || 0,
+        difference: parseFloat(item.Column14) || 0
+      }
+    ]).flat();
+
+    res.json({
+      success: true,
+      data: chartData,
+      crops
+    });
+  } catch (error) {
+    console.error('Error fetching MSP graph data:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch MSP graph data'
+    });
+  }
+});
+
+// Rabi MSP Data endpoint
+app.get('/api/rabi-msp-data', async (req, res) => {
+  try {
+    const { crop } = req.query;
+    
+    // Read the JSON file for Rabi crops
+    const rawData = fs.readFileSync(path.join(__dirname, '../msp graph/datafile (4).json'), 'utf8');
+    const jsonData = JSON.parse(rawData);
+    
+    // Extract data from the Worksheet array
+    const data = jsonData.Worksheet.slice(1); // Skip the header row
+    
+    // Get unique crops for dropdown
+    const crops = [...new Set(data.map(item => ({
+      value: item.Column2,
+      label: item.Column2
+    })))];
+
+    // Filter data by crop if specified
+    let filteredData = data;
+    if (crop) {
+      filteredData = data.filter(item => item.Column2 === crop);
+    }
+
+    // Transform data for the chart
+    const chartData = filteredData.map(item => [
+      {
+        year: '2022-23',
+        cost: parseFloat(item['2022-23']) || 0,
+        msp: parseFloat(item.Column4) || 0,
+        difference: parseFloat(item.Column5) || 0
+      },
+      {
+        year: '2023-24',
+        cost: parseFloat(item['2023-24']) || 0,
+        msp: parseFloat(item.Column7) || 0,
+        difference: parseFloat(item.Column8) || 0
+      },
+      {
+        year: '2024-25',
+        cost: parseFloat(item['2024-25']) || 0,
+        msp: parseFloat(item.Column10) || 0,
+        difference: parseFloat(item.Column11) || 0
+      },
+      {
+        year: '2025-26',
+        cost: parseFloat(item['2025-26']) || 0,
+        msp: parseFloat(item.Column13) || 0,
+        difference: parseFloat(item.Column14) || 0
+      }
+    ]).flat();
+
+    res.json({
+      success: true,
+      data: chartData,
+      crops
+    });
+  } catch (error) {
+    console.error('Error fetching Rabi MSP data:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch Rabi MSP data'
+    });
+  }
+});
+
+// Market Data API endpoints
+app.get('/api/market-data/states', (req, res) => {
+  const states = [
+    'Andhra Pradesh', 'Bihar', 'Gujarat', 'Haryana', 'Karnataka',
+    'Madhya Pradesh', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu',
+    'Telangana', 'Uttar Pradesh', 'West Bengal'
+  ];
+  res.json(states);
+});
+
+app.get('/api/market-data/commodities', (req, res) => {
+  const commodities = [
+    'Wheat', 'Rice', 'Maize', 'Jowar', 'Bajra', 'Ragi',
+    'Arhar', 'Moong', 'Urad', 'Cotton', 'Groundnut', 'Soybean'
+  ];
+  res.json(commodities);
+});
+
+app.get('/api/market-data/prices', (req, res) => {
+  const { state, commodity } = req.query;
+  
+  if (!state || !commodity) {
+    return res.status(400).json({ error: 'State and commodity are required' });
+  }
+
+  // Generate sample price data for the last 30 days
+  const priceData = [];
+  const basePrice = Math.floor(Math.random() * (5000 - 2000) + 2000);
+  const today = new Date();
+
+  for (let i = 29; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    
+    // Add some random variation to the price
+    const variation = Math.random() * 200 - 100;
+    const price = Math.max(basePrice + variation, 1000);
+
+    priceData.push({
+      date: date.toISOString().split('T')[0],
+      price: Math.round(price * 100) / 100,
+      state,
+      commodity
+    });
+  }
+
+  res.json(priceData);
+});
+
+// Area and Production Data API endpoints
+app.get('/api/area-production/states', async (req, res) => {
+  try {
+    const data = await fs.promises.readFile('backend/area_production/1apy.csv', 'utf-8');
+    parse(data, { columns: true, skip_empty_lines: true }, (err, records) => {
+      if (err) throw err;
+      const states = [...new Set(records.map(record => record.State_Name))];
+      res.json(states.sort());
+    });
+  } catch (error) {
+    console.error('Error fetching states:', error);
+    res.status(500).json({ error: 'Failed to fetch states' });
+  }
+});
+
+app.get('/api/area-production/districts', async (req, res) => {
+  try {
+    const { state } = req.query;
+    const data = await fs.promises.readFile('backend/area_production/1apy.csv', 'utf-8');
+    parse(data, { columns: true, skip_empty_lines: true }, (err, records) => {
+      if (err) throw err;
+      const districts = [...new Set(
+        records
+          .filter(record => record.State_Name === state)
+          .map(record => record.District_Name)
+      )];
+      res.json(districts.sort());
+    });
+  } catch (error) {
+    console.error('Error fetching districts:', error);
+    res.status(500).json({ error: 'Failed to fetch districts' });
+  }
+});
+
+app.get('/api/area-production/seasons', async (req, res) => {
+  try {
+    const { state, district } = req.query;
+    const data = await fs.promises.readFile('backend/area_production/1apy.csv', 'utf-8');
+    parse(data, { columns: true, skip_empty_lines: true }, (err, records) => {
+      if (err) throw err;
+      const seasons = [...new Set(
+        records
+          .filter(record => 
+            record.State_Name === state && 
+            record.District_Name === district
+          )
+          .map(record => record.Season.trim())
+      )];
+      res.json(seasons.sort());
+    });
+  } catch (error) {
+    console.error('Error fetching seasons:', error);
+    res.status(500).json({ error: 'Failed to fetch seasons' });
+  }
+});
+
+app.get('/api/area-production/crops', async (req, res) => {
+  try {
+    const { state, district, season } = req.query;
+    const data = await fs.promises.readFile('backend/area_production/1apy.csv', 'utf-8');
+    parse(data, { columns: true, skip_empty_lines: true }, (err, records) => {
+      if (err) throw err;
+      const crops = [...new Set(
+        records
+          .filter(record => 
+            record.State_Name === state && 
+            record.District_Name === district && 
+            record.Season.trim() === season
+          )
+          .map(record => record.Crop)
+      )];
+      res.json(crops.sort());
+    });
+  } catch (error) {
+    console.error('Error fetching crops:', error);
+    res.status(500).json({ error: 'Failed to fetch crops' });
+  }
+});
+
+app.get('/api/area-production/data', async (req, res) => {
+  try {
+    const { state, district, season, crop } = req.query;
+    const data = await fs.promises.readFile('backend/area_production/1apy.csv', 'utf-8');
+    parse(data, { columns: true, skip_empty_lines: true }, (err, records) => {
+      if (err) throw err;
+      
+      // Filter and format the data
+      const filteredData = records
+        .filter(record => 
+          record.State_Name === state && 
+          record.District_Name === district && 
+          record.Season.trim() === season && 
+          record.Crop === crop
+        )
+        .map(record => ({
+          year: record.Crop_Year.toString(),
+          area: parseFloat(record.Area),
+          production: parseFloat(record.Production)
+        }))
+        .sort((a, b) => a.year - b.year);
+
+      // Generate predictions for next 2 years
+      const predictions = generateAreaProductionPredictions(filteredData);
+
+      res.json({
+        success: true,
+        data: [...filteredData, ...predictions]
+      });
+    });
+  } catch (error) {
+    console.error('Error fetching area-production data:', error);
+    res.status(500).json({ error: 'Failed to fetch area-production data' });
+  }
+});
+
+function generateAreaProductionPredictions(data) {
+  if (data.length < 2) return [];
+
+  const predictions = [];
+  const lastYear = parseInt(data[data.length - 1].year);
+  const lastArea = data[data.length - 1].area;
+  const lastProduction = data[data.length - 1].production;
+
+  // Calculate growth rates
+  const areaGrowthRate = calculateGrowthRate(data.map(d => d.area));
+  const productionGrowthRate = calculateGrowthRate(data.map(d => d.production));
+
+  // Generate predictions for next 2 years
+  for (let i = 1; i <= 2; i++) {
+    const predictedArea = Math.round(lastArea * Math.pow(1 + areaGrowthRate, i));
+    const predictedProduction = Math.round(lastProduction * Math.pow(1 + productionGrowthRate, i));
+
+    predictions.push({
+      year: (lastYear + i).toString(),
+      area: predictedArea,
+      production: predictedProduction,
+      isPredicted: true
+    });
+  }
+
+  return predictions;
+}
+
+function calculateGrowthRate(values) {
+  if (values.length < 2) return 0;
+  
+  // Calculate average year-over-year growth rate
+  let totalGrowthRate = 0;
+  let numRates = 0;
+  
+  for (let i = 1; i < values.length; i++) {
+    if (values[i - 1] !== 0) {
+      const rate = (values[i] - values[i - 1]) / values[i - 1];
+      totalGrowthRate += rate;
+      numRates++;
+    }
+  }
+  
+  return numRates > 0 ? totalGrowthRate / numRates : 0;
+}
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

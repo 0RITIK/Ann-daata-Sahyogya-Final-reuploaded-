@@ -144,9 +144,21 @@ function GovernmentMarketplace() {
       }
 
       const amountInRupees = mspDeclaration.price * request.quantity;
-      const amountInPaise = Math.round(amountInRupees * 100); // Convert to paise
+      let amountInPaise = Math.round(amountInRupees * 100); // Convert to paise
 
-      console.log('Creating order with amount:', amountInPaise); // Debug log
+      // Razorpay test mode has a maximum amount limit
+      const MAX_AMOUNT = 500000 * 100; // 5 lakhs in paise
+      if (amountInPaise > MAX_AMOUNT) {
+        const confirmation = window.confirm(
+          `The total amount (₹${(amountInPaise/100).toLocaleString()}) exceeds the maximum limit for a single transaction in test mode. Would you like to process a partial payment of ₹5,00,000?`
+        );
+        if (!confirmation) {
+          return;
+        }
+        amountInPaise = MAX_AMOUNT;
+      }
+
+      console.log('Creating payment for amount:', amountInPaise); // Debug log
 
       // Create order
       const orderResponse = await axios.post('/api/payment/create-order', {
@@ -158,9 +170,13 @@ function GovernmentMarketplace() {
           cropName: request.cropName,
           quantity: request.quantity,
           farmerName: request.farmerName,
-          mspPrice: mspDeclaration.price
+          mspPrice: mspDeclaration.price,
+          isPartialPayment: amountInPaise !== Math.round(amountInRupees * 100),
+          totalAmount: Math.round(amountInRupees * 100)
         }
       });
+
+      console.log('Order response:', orderResponse.data); // Debug log
 
       if (!orderResponse.data || !orderResponse.data.id) {
         console.error('Invalid order response:', orderResponse);
@@ -174,7 +190,7 @@ function GovernmentMarketplace() {
         amount: amountInPaise,
         currency: 'INR',
         name: 'Ann-daata Sahyogya',
-        description: `MSP Payment for ${request.quantity} quintals of ${request.cropName}`,
+        description: `MSP Payment for ${request.quantity} quintals of ${request.cropName}${amountInPaise !== Math.round(amountInRupees * 100) ? ' (Partial Payment)' : ''}`,
         order_id: orderResponse.data.id,
         prefill: {
           name: request.farmerName,
@@ -184,7 +200,9 @@ function GovernmentMarketplace() {
         notes: {
           requestId: request.id,
           cropName: request.cropName,
-          quantity: request.quantity
+          quantity: request.quantity,
+          isPartialPayment: amountInPaise !== Math.round(amountInRupees * 100),
+          totalAmount: Math.round(amountInRupees * 100)
         },
         theme: {
           color: '#16a34a'
@@ -197,18 +215,30 @@ function GovernmentMarketplace() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
               requestId: request.id,
-              amount: amountInRupees,
+              amount: amountInPaise / 100, // Convert back to rupees
               paymentDetails: {
                 transactionId: response.razorpay_payment_id,
-                amount: amountInRupees,
+                amount: amountInPaise / 100,
                 paidAt: new Date().toISOString(),
-                status: 'completed'
+                status: 'completed',
+                isPartialPayment: amountInPaise !== Math.round(amountInRupees * 100),
+                totalAmount: amountInRupees
               }
             });
 
             if (verifyResponse.data.success) {
-              await handleProcurementAction(request.id, 'payment_completed', 'Payment completed successfully');
-              alert('Payment successful! The procurement request has been updated.');
+              await handleProcurementAction(
+                request.id, 
+                'payment_completed', 
+                `Payment ${amountInPaise !== Math.round(amountInRupees * 100) ? '(Partial) ' : ''}completed successfully. Amount: ₹${(amountInPaise/100).toLocaleString()}`
+              );
+              
+              if (amountInPaise !== Math.round(amountInRupees * 100)) {
+                alert(`Partial payment of ₹${(amountInPaise/100).toLocaleString()} successful! Remaining amount: ₹${(amountInRupees - amountInPaise/100).toLocaleString()}`);
+              } else {
+                alert('Payment successful! The procurement request has been updated.');
+              }
+              
               fetchData();
             } else {
               console.error('Payment verification failed:', verifyResponse.data);

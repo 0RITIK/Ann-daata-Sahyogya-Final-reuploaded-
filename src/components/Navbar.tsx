@@ -43,7 +43,7 @@ const Navbar = () => {
         <div className="flex items-center justify-between h-16">
           {/* Logo and Brand */}
           <div className="flex items-center">
-            <div className="flex items-center space-x-3">
+            <Link to="/" className="flex items-center space-x-3 hover:text-green-200">
               <svg 
                 className="h-7 w-7"
                 viewBox="0 0 24 24" 
@@ -79,12 +79,17 @@ const Navbar = () => {
                 />
               </svg>
               <span className="text-xl font-normal tracking-wide">Ann-daata Sahyogya</span>
-            </div>
+            </Link>
           </div>
 
           {/* Navigation Links */}
           <div className="flex items-center space-x-8">
-            <Link to="/" className="hover:text-green-200">Home</Link>
+            <Link to="/" className="flex items-center space-x-1 hover:text-green-200">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+              <span>Home</span>
+            </Link>
             
             {/* Conditional rendering for Marketplace */}
             {isAuthenticated ? (
@@ -114,7 +119,7 @@ const Navbar = () => {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
               </svg>
-              <span>Price Predictions</span>
+              <span>Analysis and Visualization</span>
             </Link>
 
             <Link to="/subsidy-schemes" className="flex items-center space-x-1 hover:text-green-200">
