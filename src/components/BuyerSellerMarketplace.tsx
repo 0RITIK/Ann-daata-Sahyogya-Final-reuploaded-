@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import BuyPosts from './BuyPosts';
 import SellAtMSP from './SellAtMSP';
-import TransactionHistory from './TransactionHistory';
 
 function BuyerSellerMarketplace() {
-  const [activeTab, setActiveTab] = useState<'buy' | 'sell-msp' | 'history'>('buy');
+  const [activeTab, setActiveTab] = useState<'buy' | 'sell-msp'>('buy');
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -32,23 +31,12 @@ function BuyerSellerMarketplace() {
         >
           Sell at MSP
         </button>
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`px-4 py-2 rounded-lg ${
-            activeTab === 'history'
-              ? 'bg-green-600 text-white'
-              : 'bg-white text-gray-700 hover:bg-gray-50'
-          }`}
-        >
-          History
-        </button>
       </div>
 
       {/* Content Area */}
       <div className="bg-white rounded-lg shadow">
         {activeTab === 'buy' && <BuyPosts />}
         {activeTab === 'sell-msp' && <SellAtMSP />}
-        {activeTab === 'history' && <TransactionHistory />}
       </div>
     </div>
   );
