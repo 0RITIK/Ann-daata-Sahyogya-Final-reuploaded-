@@ -1,67 +1,103 @@
-# Ann-daata Sahyogya Agricultural Trading Platform
+# Ann-daata Sahyogya - Agricultural Support Platform
 
-Welcome to Ann-daata Sahyogya! This guide will help you set up and run the application on your computer, even if you have no programming experience.
+Welcome to Ann-daata Sahyogya, your one-stop platform for agricultural support and services! This guide will help you run and use the website on your computer.
 
-## What is Ann-daata Sahyogya? 
+## What is Ann-daata Sahyogya?
 
-Ann-daata Sahyogya is a platform that helps farmers, traders, and government officials:
-- View real-time market prices for crops
-- Buy and sell agricultural products
-- Track price trends
-- Connect with buyers and sellers
+Ann-daata Sahyogya is a comprehensive agricultural platform that offers:
+- Marketplace for buying and selling crops
+- Government subsidy scheme information
+- Price predictions and market analysis
+- Delivery tracking
+- And much more!
 
-## Who Can Use This Platform? 
+## System Requirements
 
-1. **Buyers/Sellers**
-   - Farmers
-   - Traders
-   - Agricultural businesses
-   - Requirements: Mobile number and password
+Before you begin, make sure your computer has:
+- Windows 10 or later
+- At least 4GB RAM
+- Internet connection
+- Google Chrome, Firefox, or Microsoft Edge browser
 
-2. **Government Officials**
-   - Agriculture department employees
-   - Market regulators
-   - Requirements: Official email and employee ID
+## Installation Guide
 
-## Detailed Setup Guide
+### Step 1: Install Required Software
 
-### Prerequisites
-1. **Node.js Installation**
-   - Download Node.js from [https://nodejs.org/](https://nodejs.org/)
-   - Choose the LTS (Long Term Support) version
-   - Run the installer and follow the prompts
-   - Verify installation by opening Command Prompt and typing:
-     ```
-     node --version
-     npm --version
-     ```
+1. **Install Node.js**:
+   - Go to https://nodejs.org/
+   - Click on the "Download" button for the LTS (Long Term Support) version
+   - Run the downloaded installer
+   - Follow the installation wizard, keeping all default settings
+   - Click "Finish" when done
 
-2. **Enable Script Execution in PowerShell (Run as Administrator)**
-   ```powershell
-   Set-ExecutionPolicy RemoteSigned
-   ```
-   - Type 'Y' when prompted
+### Step 2: Download the Project
 
-### Installation Steps
+1. **Download the Project Files**:
+   - Download the project zip file
+   - Right-click the downloaded zip file and select "Extract All"
+   - Choose a location where you want to extract the files (remember this location)
+   - Click "Extract"
 
-1. **Set Up Frontend**
-   ```bash
-   # In the project root directory
-   npm install
-   ```
+### Step 3: Run the Website
 
-2. **Set Up Backend**
-   ```bash
-   # Navigate to backend directory
-   cd backend
-   npm install
-   cd ..
-   ```
+1. **Open the Project Folder**:
+   - Navigate to the folder where you extracted the files
+   - Double-click the `start.bat` file
 
-### Starting the Application
+2. **Wait for Setup**:
+   - Two black command windows will open
+   - Wait until you see messages indicating the server is running
+   - This may take a few minutes the first time
 
-1. **Start Backend Server**
-   ```bash
+3. **Access the Website**:
+   - Open your web browser (Chrome, Firefox, or Edge)
+   - Type `http://localhost:5173` in the address bar
+   - Press Enter
+
+## Using the Website
+
+### 1. Registration and Login
+- Click "Login" in the top right corner
+- Choose "Sign Up" if you're a new user
+- Fill in your details and create an account
+
+### 2. Marketplace Features
+- **Buy Crops**: Browse available crops, view prices, and make purchases
+- **Sell at MSP**: List your crops for sale at Minimum Support Price
+- **Track Orders**: Monitor your buying and selling activities
+
+### 3. Subsidy Information
+- View various government schemes
+- Check eligibility criteria
+- Access application procedures
+- View fund allocation and utilization data
+
+### 4. Price Predictions
+- Check crop price trends
+- View market analysis
+- Get future price predictions
+
+### 5. Delivery Tracking
+- Track your orders in real-time
+- View delivery status and updates
+- Access delivery history
+
+## Troubleshooting
+
+### If the website doesn't open:
+1. Close all command windows
+2. Close your browser
+3. Run the `start.bat` file again
+4. Wait 2 minutes
+5. Try accessing `http://localhost:5173` again
+
+### If you see "Server Error":
+1. Check your internet connection
+2. Close and reopen your browser
+3. Try accessing the website again
+
+ 
+   ### If you see "port is already in use"
    # First, check if port 5000 is in use
    netstat -ano | findstr :5000
    ```
@@ -76,157 +112,25 @@ Ann-daata Sahyogya is a platform that helps farmers, traders, and government off
    taskkill /F /PID [PID]
    ```
 
-   Then start the backend:
-   ```bash
-   cd backend
-   node server.js
-   ```
-   
-   You should see:
-   ```
-   Server running on port 5000
-   Auth endpoints:
-   - Login: http://localhost:5000/auth/login
-   - Signup: http://localhost:5000/auth/signup
-   - Profile Update: http://localhost:5000/auth/profile
-   ```
+## Support
 
-2. **Start Frontend Server**
-   Open a new Command Prompt window and run:
-   ```bash
-   # In the project root directory
-   npm run dev
-   ```
-   
-   You should see:
-   ```
-   VITE v5.x.x ready in xxx ms
-   Local: http://localhost:5173/
-   ```
+If you need help:
+- Email: support@anndaatasahyogya.com
+- Phone: 1800-XXX-XXXX (Toll-Free)
+- Available Monday to Saturday, 9 AM to 6 PM
 
-### Accessing the Application
+## Closing the Website
 
-1. Open your browser and go to [http://localhost:5173](http://localhost:5173)
+When you're done:
+1. Close your browser
+2. Close both command windows
+3. The website will stop running
 
-2. Create an account:
-   - **For Farmers/Traders (Buyer/Seller)**:
-     * Click "Sign Up"
-     * Select "Buyer/Seller"
-     * Enter your name
-     * Enter your 10-digit mobile number
-     * Create a password
-   
-   - **For Government Officials**:
-     * Click "Sign Up"
-     * Select "Government"
-     * Enter your name
-     * Enter your official email
-     * Enter department and employee ID
-     * Create a password
+## Important Notes
 
-### Troubleshooting
+- Keep the command windows open while using the website
+- Don't modify any files in the project folder
+- Ensure stable internet connection for best experience
+- The website works best in Chrome, Firefox, or Edge browsers
 
-1. **Port 5000 Already in Use**
-   ```bash
-   # Find the process using port 5000
-   netstat -ano | findstr :5000
-   
-   # Kill the process (replace [PID] with the actual process ID)
-   taskkill /F /PID [PID]
-   ```
-
-2. **npm install fails**
-   - Run PowerShell as Administrator
-   - Execute: `Set-ExecutionPolicy RemoteSigned`
-   - Try installation again
-
-3. **Backend won't start**
-   ```bash
-   # Make sure you're in the backend directory
-   cd backend
-   
-   # Remove node_modules and reinstall
-   rm -r node_modules
-   npm install
-   
-   # Start server
-   node server.js
-   ```
-
-4. **Frontend won't start**
-   ```bash
-   # In project root directory
-   # Remove node_modules and reinstall
-   rm -r node_modules
-   npm install
-   
-   # Start development server
-   npm run dev
-   ```
-
-### Common Issues and Solutions
-
-1. **"Module not found" errors**
-   - Make sure you've run `npm install` in both root and backend directories
-   - Check if package.json files are intact
-   - Try deleting node_modules folder and running `npm install` again
-
-2. **"EADDRINUSE" error**
-   - This means port 5000 is already in use
-   - Follow the port conflict resolution steps above
-   - If problem persists, try changing the port in backend/server.js
-
-3. **PowerShell script execution errors**
-   - Run PowerShell as Administrator
-   - Set execution policy: `Set-ExecutionPolicy RemoteSigned`
-   - Try the command again
-
-4. **"Cannot find module 'xyz'" errors**
-   - Make sure you're in the correct directory
-   - Check if the module is listed in package.json
-   - Try reinstalling dependencies
-
-For any other issues, please check the console logs in your browser's developer tools (F12) and the terminal where you started the servers.
-
-### Development Scripts
-
-Frontend (Root directory):
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-
-Backend (backend directory):
-- `npm start` - Start the server
-- `npm run dev` - Start with nodemon for development
-
-### Project Structure
-
-```
-project/
-├── src/                    # Frontend source code
-│   ├── components/        # React components
-│   ├── pages/            # Page components
-│   ├── context/          # React context providers
-│   └── types/            # TypeScript type definitions
-├── backend/               # Backend source code
-│   ├── routes/           # API routes
-│   └── server.js         # Express server setup
-└── public/               # Static files
-```
-
-### Need Help? 
-
-If you need assistance:
-1. Check if your issue is listed in the troubleshooting section
-2. Contact our support team at support@anndaata-sahyogya.com
-3. Visit our help center at help.anndaata-sahyogya.com
-
-### Security Tips 
-
-1. Use a strong password
-2. Don't share your login credentials
-3. Log out when using public computers
-4. Keep your mobile number/email updated
-5. Report any suspicious activity
-
-Remember: Your account security is important to us. We will never ask for your password.
+Thank you for using Ann-daata Sahyogya! We hope this platform helps you with all your agricultural needs.
