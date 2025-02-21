@@ -591,6 +591,105 @@ function SubsidySchemes() {
         </button>
       </div>
 
+      {/* Schemes Information Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        {/* Nutrient-Based Subsidy Information */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-xl font-semibold mb-4">Nutrient-Based Subsidy Information</h3>
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              The Nutrient Based Subsidy (NBS) scheme aims to promote balanced fertilization through 
+              the use of right kind of nutrients based on proper soil testing.
+            </p>
+            <div className="bg-gray-50 p-4 rounded-md">
+              <h4 className="font-medium mb-2">Current Subsidy Rates (2023-24)</h4>
+              <ul className="space-y-2">
+                <li>Nitrogen (N): ₹22.456 per kg</li>
+                <li>Phosphorus (P): ₹50.789 per kg</li>
+                <li>Potassium (K): ₹12.567 per kg</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* PKVY Scheme Information */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-xl font-semibold mb-4">Paramparagat Krishi Vikas Yojana (PKVY)</h3>
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              PKVY is an initiative to promote organic farming. The scheme provides financial assistance 
+              to farmers for the adoption of organic farming practices.
+            </p>
+            <div className="bg-gray-50 p-4 rounded-md">
+              <h4 className="font-medium mb-2">Key Benefits</h4>
+              <ul className="list-disc list-inside space-y-2 text-gray-600">
+                <li>Financial assistance for organic inputs</li>
+                <li>Support for certification process</li>
+                <li>Marketing assistance for organic products</li>
+                <li>Training and capacity building</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Central Schemes Information */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-xl font-semibold mb-4">Central Government Schemes</h3>
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              Various central government schemes are available to support farmers and promote 
+              sustainable agriculture practices.
+            </p>
+            <div className="bg-gray-50 p-4 rounded-md">
+              <h4 className="font-medium mb-2">Major Schemes</h4>
+              <ul className="list-disc list-inside space-y-2 text-gray-600">
+                <li>PM-KISAN: Direct income support</li>
+                <li>Soil Health Card Scheme</li>
+                <li>PM Fasal Bima Yojana</li>
+                <li>Kisan Credit Card</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Additional Information */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h3 className="text-xl font-semibold mb-4">How to Apply</h3>
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              Follow these steps to apply for various agricultural subsidies and schemes:
+            </p>
+            <div className="bg-gray-50 p-4 rounded-md">
+              <ol className="list-decimal list-inside space-y-2 text-gray-600">
+                <li>Register on the official portal</li>
+                <li>Submit required documents</li>
+                <li>Complete verification process</li>
+                <li>Track application status</li>
+              </ol>
+            </div>
+            <p className="text-sm text-gray-500 mt-4">
+              For detailed information and assistance, contact your local agriculture office or visit the official website.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Coming Soon Notice */}
+      <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
+        <div className="flex items-center">
+          <AlertCircle className="h-5 w-5 text-yellow-400 mr-2" />
+          <p className="text-sm text-yellow-700">
+            More features coming soon! Currently showing basic information only.
+          </p>
+        </div>
+      </div>
+
+      {/* Funds Analysis Title */}
+      <div className="mb-8">
+        <h2 className="text-3xl font-bold text-gray-900">Funds Analysis</h2>
+        <p className="mt-2 text-gray-600">Detailed analysis of fund allocation, release, and utilization across various schemes</p>
+      </div>
+
       {/* PKVY Graph Section */}
       <div className="bg-white p-6 rounded-lg shadow-md mb-8">
         <h2 className="text-2xl font-bold mb-6">
@@ -945,98 +1044,6 @@ function SubsidySchemes() {
             </div>
           </>
         )}
-      </div>
-
-      {/* Coming Soon Notice */}
-      <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-8">
-        <div className="flex items-center">
-          <AlertCircle className="h-5 w-5 text-yellow-400 mr-2" />
-          <p className="text-sm text-yellow-700">
-            More features coming soon! Currently showing basic information only.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Nutrient-Based Subsidy Information */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-semibold mb-4">Nutrient-Based Subsidy Information</h3>
-          <div className="space-y-4">
-            <p className="text-gray-600">
-              The Nutrient Based Subsidy (NBS) scheme aims to promote balanced fertilization through 
-              the use of right kind of nutrients based on proper soil testing.
-            </p>
-            <div className="bg-gray-50 p-4 rounded-md">
-              <h4 className="font-medium mb-2">Current Subsidy Rates (2023-24)</h4>
-              <ul className="space-y-2">
-                <li>Nitrogen (N): ₹22.456 per kg</li>
-                <li>Phosphorus (P): ₹50.789 per kg</li>
-                <li>Potassium (K): ₹12.567 per kg</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* PKVY Scheme Information */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-semibold mb-4">Paramparagat Krishi Vikas Yojana (PKVY)</h3>
-          <div className="space-y-4">
-            <p className="text-gray-600">
-              PKVY is an initiative to promote organic farming. The scheme provides financial assistance 
-              to farmers for the adoption of organic farming practices.
-            </p>
-            <div className="bg-gray-50 p-4 rounded-md">
-              <h4 className="font-medium mb-2">Key Benefits</h4>
-              <ul className="list-disc list-inside space-y-2 text-gray-600">
-                <li>Financial assistance for organic inputs</li>
-                <li>Support for certification process</li>
-                <li>Marketing assistance for organic products</li>
-                <li>Training and capacity building</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* Central Schemes Information */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-semibold mb-4">Central Government Schemes</h3>
-          <div className="space-y-4">
-            <p className="text-gray-600">
-              Various central government schemes are available to support farmers and promote 
-              sustainable agriculture practices.
-            </p>
-            <div className="bg-gray-50 p-4 rounded-md">
-              <h4 className="font-medium mb-2">Major Schemes</h4>
-              <ul className="list-disc list-inside space-y-2 text-gray-600">
-                <li>PM-KISAN: Direct income support</li>
-                <li>Soil Health Card Scheme</li>
-                <li>PM Fasal Bima Yojana</li>
-                <li>Kisan Credit Card</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* Additional Information */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-semibold mb-4">How to Apply</h3>
-          <div className="space-y-4">
-            <p className="text-gray-600">
-              Follow these steps to apply for various agricultural subsidies and schemes:
-            </p>
-            <div className="bg-gray-50 p-4 rounded-md">
-              <ol className="list-decimal list-inside space-y-2 text-gray-600">
-                <li>Register on the official portal</li>
-                <li>Submit required documents</li>
-                <li>Complete verification process</li>
-                <li>Track application status</li>
-              </ol>
-            </div>
-            <p className="text-sm text-gray-500 mt-4">
-              For detailed information and assistance, contact your local agriculture office or visit the official website.
-            </p>
-          </div>
-        </div>
       </div>
     </div>
   );
