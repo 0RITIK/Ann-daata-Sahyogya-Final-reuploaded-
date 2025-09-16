@@ -3,18 +3,6 @@ import { useAuth } from '../context/AuthContext';
 import { Building2, TrendingUp, FileText, ShoppingBag, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 
-interface Scheme {
-  id: string;
-  title: string;
-  description: string;
-  budget: number;
-  startDate: string;
-  endDate: string;
-  eligibility: string;
-  status: 'active' | 'pending' | 'completed' | 'rejected';
-  department: string;
-}
-
 interface MSPDeclaration {
   id: string;
   crop: string;
@@ -53,8 +41,7 @@ interface ProcurementRequest {
 
 function GovernmentMarketplace() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'schemes' | 'msp' | 'procurement'>('schemes');
-  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [activeTab, setActiveTab] = useState<'msp' | 'procurement'>('msp');
   const [mspDeclarations, setMSPDeclarations] = useState<MSPDeclaration[]>([]);
   const [procurementRequests, setProcurementRequests] = useState<ProcurementRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,39 +64,17 @@ function GovernmentMarketplace() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [schemesRes, mspRes, procurementRes] = await Promise.all([
-        axios.get('http://localhost:5000/api/schemes'),
+      const [mspRes, procurementRes] = await Promise.all([
         axios.get('http://localhost:5000/api/msp-declarations'),
         axios.get('http://localhost:5000/api/procurement-requests')
       ]);
 
-      setSchemes(schemesRes.data);
       setMSPDeclarations(mspRes.data);
       setProcurementRequests(procurementRes.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSchemeAction = async (schemeId: string, action: 'approve' | 'reject') => {
-    try {
-      const response = await axios.put(`http://localhost:5000/api/schemes/${schemeId}`, {
-        status: action === 'approve' ? 'active' : 'rejected'
-      });
-
-      if (response.data.success) {
-        setSchemes(prevSchemes =>
-          prevSchemes.map(scheme =>
-            scheme.id === schemeId
-              ? { ...scheme, status: action === 'approve' ? 'active' as const : 'rejected' as const }
-              : scheme
-          )
-        );
-      }
-    } catch (error) {
-      console.error('Error updating scheme:', error);
     }
   };
 
@@ -372,27 +337,9 @@ function GovernmentMarketplace() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Government Marketplace</h1>
-        <p className="mt-2 text-gray-600">
-          Welcome, {user?.name} | Department: {user?.department}
-        </p>
-      </div>
-
+    <div className="space-y-6">
       {/* Tab Navigation */}
-      <div className="flex space-x-4 mb-8">
-        <button
-          onClick={() => setActiveTab('schemes')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${
-            activeTab === 'schemes'
-              ? 'bg-green-600 text-white'
-              : 'bg-white text-gray-700 hover:bg-gray-50'
-          }`}
-        >
-          <Building2 className="h-5 w-5" />
-          <span>Schemes & Programs</span>
-        </button>
+      <div className="flex space-x-4">
         <button
           onClick={() => setActiveTab('msp')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${
@@ -425,40 +372,6 @@ function GovernmentMarketplace() {
           </div>
         ) : (
           <>
-            {/* Schemes & Programs */}
-            {activeTab === 'schemes' && (
-              <div className="p-6">
-                <div className="flex justify-between items-center mb-6">
-                  <h2 className="text-xl font-semibold">Active Schemes & Programs</h2>
-                  <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
-                    Add New Scheme
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {schemes.map((scheme) => (
-                    <div key={scheme.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="text-lg font-semibold">{scheme.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-sm ${
-                          scheme.status === 'active' ? 'bg-green-100 text-green-800' :
-                          scheme.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {scheme.status}
-                        </span>
-                      </div>
-                      <p className="text-gray-600 mb-4">{scheme.description}</p>
-                      <div className="space-y-2 text-sm">
-                        <p><span className="font-medium">Budget:</span> ₹{scheme.budget.toLocaleString()}</p>
-                        <p><span className="font-medium">Duration:</span> {new Date(scheme.startDate).toLocaleDateString()} - {new Date(scheme.endDate).toLocaleDateString()}</p>
-                        <p><span className="font-medium">Eligibility:</span> {scheme.eligibility}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* MSP Declarations */}
             {activeTab === 'msp' && (
               <div className="p-6">

@@ -1,0 +1,71 @@
+{
+  "schemes": [
+    {
+      "name": "PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)",
+      "description": "Direct income support of ₹6,000 per year to small and marginal farmers, transferred in three equal installments.",
+      "key_features": [
+        "Direct income support to farmers",
+        "₹6,000 per year in three installments",
+        "Beneficiaries must be landholding farmers",
+        "Registered with state government records"
+      ],
+      "eligibility": [
+        "Small and marginal farmers",
+        "Must be registered in state records",
+        "Valid land ownership documents"
+      ],
+      "more_info": {
+        "portal": "PM-KISAN Portal",
+        "url": "https://pmkisan.gov.in"
+      }
+    },
+    {
+      "name": "Soil Health Card Scheme",
+      "description": "Provides farmers with a detailed soil analysis to optimize the use of fertilizers and improve productivity.",
+      "key_features": [
+        "Detailed soil analysis",
+        "Conducted every two years",
+        "Assesses nutrient and pH levels",
+        "Promotes sustainable farming"
+      ],
+      "benefits": [
+        "Optimizes fertilizer usage",
+        "Improves soil health",
+        "Reduces chemical fertilizer usage",
+        "Increases productivity"
+      ]
+    },
+    {
+      "name": "PM Fasal Bima Yojana (PMFBY)",
+      "description": "Crop insurance scheme that protects farmers against losses due to natural calamities, pests, and diseases.",
+      "key_features": [
+        "Comprehensive crop insurance",
+        "Low premium rates",
+        "Government subsidized",
+        "Protection against natural calamities"
+      ],
+      "coverage": [
+        "Natural calamities",
+        "Pest attacks",
+        "Plant diseases",
+        "Post-harvest losses"
+      ]
+    },
+    {
+      "name": "Kisan Credit Card (KCC)",
+      "description": "Provides farmers with easy access to credit for agricultural and allied activities.",
+      "key_features": [
+        "Easy credit access",
+        "Low-interest rates",
+        "Flexible repayment schedule",
+        "Multiple withdrawal facility"
+      ],
+      "benefits": [
+        "Meets input costs",
+        "Supports agricultural operations",
+        "Available through banks and cooperatives",
+        "Simplified loan process"
+      ]
+    }
+  ]
+} 

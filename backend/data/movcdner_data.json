@@ -1,0 +1,73 @@
+{
+  "scheme_info": {
+    "name": "Mission Organic Value Chain Development for North Eastern Region (MOVCDNER)",
+    "description": "The Mission Organic Value Chain Development for North Eastern Region (MOVCDNER) is a central government scheme aimed at promoting organic farming in the North Eastern states of India. This initiative supports the entire organic value chain from production, certification, processing, and marketing of organic produce.",
+    "objectives": [
+      "Promote organic farming in North Eastern states",
+      "Support entire organic value chain development",
+      "Enhance farmer income through organic certification",
+      "Create market linkages for organic produce"
+    ],
+    "key_features": [
+      "Cluster-Based Organic Farming - Farmers organized into clusters and FPOs",
+      "Financial Assistance - Up to ₹10,000 per hectare for organic conversion",
+      "Market Linkages & Processing Units Support",
+      "Certification Support under PGS-India",
+      "Promotion of Organic Brands from North East"
+    ]
+  },
+  "application_process": {
+    "steps": [
+      {
+        "title": "Join Organic Farming Cluster",
+        "description": "Enroll in recognized clusters under the scheme"
+      },
+      {
+        "title": "Register with Nodal Agencies",
+        "description": "Apply through State Department of Agriculture or Regional Organic Farming Promotion Agencies"
+      },
+      {
+        "title": "Follow Organic Practices",
+        "description": "Adhere to organic farming guidelines for certification"
+      },
+      {
+        "title": "Obtain Support",
+        "description": "Utilize scheme benefits for production, certification, and marketing"
+      }
+    ]
+  },
+  "eligibility": {
+    "criteria": [
+      "Must be a farmer in North Eastern states (Arunachal Pradesh, Assam, Manipur, Meghalaya, Mizoram, Nagaland, Sikkim, Tripura)",
+      "Must be part of an organic farming cluster or Farmer Producer Organization (FPO)",
+      "Willing to transition to organic farming",
+      "Must comply with certification requirements"
+    ]
+  },
+  "financial_support": {
+    "details": [
+      {
+        "component": "Organic Conversion",
+        "amount": "₹10,000",
+        "duration": "per hectare",
+        "period": "Conversion period"
+      }
+    ]
+  },
+  "resources": {
+    "official_websites": [
+      {
+        "name": "Ministry of Agriculture & Farmers Welfare",
+        "url": "https://agricoop.nic.in"
+      },
+      {
+        "name": "MOVCDNER Portal",
+        "url": "https://movcdner.gov.in"
+      }
+    ],
+    "support": {
+      "local_offices": "State Agriculture Departments",
+      "training_centers": "Krishi Vigyan Kendras (KVKs)"
+    }
+  }
+} 

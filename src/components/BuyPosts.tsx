@@ -171,6 +171,7 @@ function BuyPosts() {
         },
         handler: async function (response: any) {
           try {
+            // First verify the payment
             const verifyResponse = await axios.post('http://localhost:5000/api/payment/verify-payment', {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
@@ -179,30 +180,70 @@ function BuyPosts() {
                 cropName: item.cropName,
                 quantity: item.cartQuantity,
                 price: item.price,
-                farmerId: item.id
+                farmerId: item.id,
+                farmerName: item.farmerName
               }))
             });
 
-            if (verifyResponse.data.success) {
+            if (!verifyResponse.data.success) {
+              throw new Error(verifyResponse.data.message || 'Payment verification failed');
+            }
+
+            // Record the transaction
+            const transactionResponse = await axios.post('http://localhost:5000/api/transactions', {
+              items: cart.map(item => ({
+                cropName: item.cropName,
+                quantity: item.cartQuantity,
+                price: item.price,
+                status: 'completed',
+                farmerId: item.id,
+                farmerName: item.farmerName
+              })),
+              totalAmount: getCartTotal(),
+              date: new Date().toISOString(),
+              status: 'completed',
+              trackingNumber: `TRK${Date.now()}`,
+              paymentDetails: {
+                transactionId: response.razorpay_payment_id,
+                orderId: response.razorpay_order_id,
+                amount: getCartTotal(),
+                paidAt: new Date().toISOString(),
+                status: 'completed'
+              },
+              buyerId: user?.id,
+              buyerName: user?.name
+            });
+
+            if (transactionResponse.data.success) {
               alert('Payment successful! Your order has been placed.');
               setCart([]);
               setShowCart(false);
+            } else {
+              throw new Error(transactionResponse.data.error || 'Failed to record transaction');
             }
-          } catch (error) {
-            console.error('Payment verification error:', error);
-            alert('Payment verification failed. Please contact support.');
+          } catch (error: any) {
+            console.error('Payment verification/transaction error:', error);
+            alert(error.response?.data?.message || error.message || 'Payment verification failed. Please contact support.');
+            // Revert the payment if transaction recording fails
+            await axios.post('http://localhost:5000/api/payment/revert', {
+              razorpay_payment_id: response.razorpay_payment_id
+            }).catch(revertError => {
+              console.error('Failed to revert payment:', revertError);
+            });
           }
         }
       };
 
+      // Create Razorpay instance and open payment modal
       const razorpay = new (window as any).Razorpay(options);
       razorpay.on('payment.failed', function (response: any) {
-        alert(`Payment failed: ${response.error.description}`);
+        console.error('Payment failed:', response.error);
+        alert(response.error.description || 'Payment failed. Please try again.');
       });
       razorpay.open();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error initiating payment:', error);
-      alert('Error initiating payment. Please try again.');
+      alert(error.response?.data?.error || error.message || 'Error initiating payment. Please try again.');
     } finally {
       setPaymentLoading(false);
     }

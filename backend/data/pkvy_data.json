@@ -1,0 +1,76 @@
+{
+  "scheme_info": {
+    "name": "Paramparagat Krishi Vikas Yojana (PKVY)",
+    "description": "The Paramparagat Krishi Vikas Yojana (PKVY) is a government scheme aimed at promoting organic farming in India. Launched under the National Mission for Sustainable Agriculture (NMSA), PKVY encourages farmers to adopt traditional and chemical-free farming practices, ensuring sustainability and improved soil health.",
+    "objectives": [
+      "Promote organic farming practices",
+      "Support sustainable agriculture",
+      "Improve soil health",
+      "Reduce dependency on chemical inputs"
+    ],
+    "key_features": [
+      "Cluster-Based Approach – Farmers are organized into groups of 50 or more, covering a minimum of 50 acres",
+      "Financial Assistance – Farmers receive up to ₹50,000 per hectare for three years",
+      "Support for Certification – Funding for PGS-India organic certification",
+      "Marketing and Branding – Assistance for product marketing",
+      "Capacity Building – Training sessions and workshops"
+    ]
+  },
+  "application_process": {
+    "steps": [
+      {
+        "title": "Join a Farmer Cluster",
+        "description": "Form or join an existing cluster under the scheme"
+      },
+      {
+        "title": "Register with Nodal Agency",
+        "description": "Apply through state agriculture departments or Krishi Vigyan Kendras (KVKs)"
+      },
+      {
+        "title": "Follow Organic Practices",
+        "description": "Implement organic methods as per PGS-India guidelines"
+      },
+      {
+        "title": "Obtain Certification",
+        "description": "Get certified under the PGS system for organic product recognition"
+      },
+      {
+        "title": "Avail Financial Support",
+        "description": "Utilize government grants for inputs, training, and marketing"
+      }
+    ]
+  },
+  "eligibility": {
+    "criteria": [
+      "Open to all farmers willing to adopt organic farming practices",
+      "Must be part of a recognized farmer cluster",
+      "Should adhere to PGS-India organic certification norms"
+    ]
+  },
+  "financial_support": {
+    "details": [
+      {
+        "component": "Cluster Formation",
+        "amount": "₹50,000",
+        "duration": "per hectare",
+        "period": "3 years"
+      }
+    ]
+  },
+  "resources": {
+    "official_websites": [
+      {
+        "name": "Ministry of Agriculture & Farmers Welfare",
+        "url": "https://agricoop.nic.in"
+      },
+      {
+        "name": "PKVY Portal",
+        "url": "https://pgsindia-ncof.gov.in"
+      }
+    ],
+    "support": {
+      "local_offices": "Local Agricultural Departments",
+      "training_centers": "Krishi Vigyan Kendras (KVKs)"
+    }
+  }
+} 

@@ -27,6 +27,7 @@ interface SellRequest {
   cropName: string;
   quantity: number;
   farmerName: string;
+  farmerId: string;
   contactNumber: string;
   location: {
     address: string;
@@ -137,6 +138,7 @@ function SellAtMSP() {
         cropName: selectedCrop,
         quantity: parseFloat(quantity),
         farmerName: user?.name || '',
+        farmerId: user?.id || '',
         contactNumber: user?.mobileNumber || '',
         location: locationDetails,
         requestDate: new Date().toISOString()

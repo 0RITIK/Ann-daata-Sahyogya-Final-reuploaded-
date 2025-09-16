@@ -9,6 +9,8 @@ import fs from 'fs';
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
 import { router as paymentRoutes } from './routes/payment.js';
+import { router as subsidyRoutes } from './routes/subsidy.js';
+import transactionsRouter from './routes/transactions.js';
 import axios from 'axios';
 import { parse } from 'csv-parse';
 
@@ -20,11 +22,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Enable CORS and JSON parsing
-app.use(cors());
+app.use(cors({
+  origin: 'http://localhost:5173',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Register payment routes
+// Register routes with /api prefix
 app.use('/api/payment', paymentRoutes);
+app.use('/api/subsidy', subsidyRoutes);
+app.use('/api/transactions', transactionsRouter);
 
 // Serve static files from the public directory
 app.use('/images', express.static(path.join(__dirname, '../public/images')));
@@ -1098,69 +1108,6 @@ async function fetchMarketPrice(cropName, location) {
   };
   return basePrices[cropName] || 2000;
 }
-
-app.post('/api/create-transaction', async (req, res) => {
-  try {
-    const { items, totalAmount } = req.body;
-    
-    const transaction = {
-      id: (nextTransactionId++).toString(),
-      items: items.map(item => ({
-        ...item,
-        status: 'Processing'
-      })),
-      totalAmount,
-      date: new Date().toISOString(),
-      status: 'Processing',
-      trackingNumber: generateTrackingNumber()
-    };
-
-    // Update post quantities
-    items.forEach(item => {
-      const post = marketplacePosts.find(p => p.id === item.postId);
-      if (post) {
-        post.quantity = (parseInt(post.quantity) - item.quantity).toString();
-      }
-    });
-
-    transactions.push(transaction);
-    res.json({ 
-      success: true, 
-      transaction,
-      trackingNumber: transaction.trackingNumber 
-    });
-  } catch (error) {
-    console.error('Error creating transaction:', error);
-    res.status(500).json({ success: false, error: 'Error creating transaction' });
-  }
-});
-
-app.get('/api/transaction-history', (req, res) => {
-  res.json(transactions);
-});
-
-// Update transaction status endpoint
-app.put('/api/update-transaction-status/:id', (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-    
-    const transaction = transactions.find(t => t.id === id);
-    if (!transaction) {
-      return res.status(404).json({ success: false, error: 'Transaction not found' });
-    }
-
-    transaction.status = status;
-    transaction.items.forEach(item => {
-      item.status = status;
-    });
-
-    res.json({ success: true, transaction });
-  } catch (error) {
-    console.error('Error updating transaction status:', error);
-    res.status(500).json({ success: false, error: 'Error updating transaction status' });
-  }
-});
 
 // Razorpay payment endpoints
 app.post('/api/create-payment', async (req, res) => {

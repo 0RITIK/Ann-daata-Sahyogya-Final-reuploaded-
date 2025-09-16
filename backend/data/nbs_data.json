@@ -1,0 +1,80 @@
+{
+  "scheme_info": {
+    "name": "Nutrient-Based Subsidy (NBS) Scheme",
+    "description": "The Nutrient Based Subsidy (NBS) scheme aims to promote balanced fertilization through the use of right kind of nutrients based on proper soil testing.",
+    "objectives": [
+      "Promote balanced fertilization",
+      "Encourage soil-specific nutrient application",
+      "Improve agricultural productivity",
+      "Make fertilizers available at affordable prices"
+    ],
+    "key_features": [
+      "Subsidy Based on Nutrient Content",
+      "Encourages Customized Fertilization",
+      "Includes City Compost",
+      "Direct Benefit Transfer (DBT) System"
+    ]
+  },
+  "current_rates": {
+    "year": "2023-24",
+    "nutrients": [
+      {
+        "nutrient": "Nitrogen (N)",
+        "rate": 22.456,
+        "unit": "per kg",
+        "description": "Essential for leaf growth and green vegetation"
+      },
+      {
+        "nutrient": "Phosphorus (P)",
+        "rate": 50.789,
+        "unit": "per kg",
+        "description": "Critical for root development and flowering"
+      },
+      {
+        "nutrient": "Potassium (K)",
+        "rate": 12.567,
+        "unit": "per kg",
+        "description": "Important for overall plant health and disease resistance"
+      }
+    ]
+  },
+  "application_process": {
+    "steps": [
+      {
+        "title": "Purchase from Authorized Dealers",
+        "description": "Buy fertilizers from dealers linked to DBT system"
+      },
+      {
+        "title": "Aadhaar-Based Sale",
+        "description": "Authentication required at point of sale"
+      },
+      {
+        "title": "Automatic Subsidy Application",
+        "description": "Government pays manufacturers to ensure lower farmer prices"
+      }
+    ]
+  },
+  "eligibility": {
+    "criteria": [
+      "Must be a registered farmer (Aadhaar-linked)",
+      "Purchase from licensed retailers",
+      "No specific income limit"
+    ]
+  },
+  "resources": {
+    "official_websites": [
+      {
+        "name": "Department of Fertilizers",
+        "url": "https://www.fert.nic.in"
+      },
+      {
+        "name": "PM-KISAN Portal",
+        "url": "https://www.pmkisan.gov.in"
+      }
+    ],
+    "support": {
+      "local_offices": "Visit district agricultural offices",
+      "training_centers": "Krishi Vigyan Kendras (KVKs)"
+    }
+  }
+} 
