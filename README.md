@@ -115,9 +115,7 @@ Before you begin, make sure your computer has:
 ## Support
 
 If you need help:
-- Email: support@anndaatasahyogya.com
-- Phone: 1800-XXX-XXXX (Toll-Free)
-- Available Monday to Saturday, 9 AM to 6 PM
+- Email: choou3679@gmail.com
 
 ## Closing the Website
 
@@ -130,7 +128,7 @@ When you're done:
 
 - Keep the command windows open while using the website
 - Don't modify any files in the project folder
-- Ensure stable internet connection for best experience
+- Ensure a stable internet connection for the best experience
 - The website works best in Chrome, Firefox, or Edge browsers
 
 Thank you for using Ann-daata Sahyogya! We hope this platform helps you with all your agricultural needs.
